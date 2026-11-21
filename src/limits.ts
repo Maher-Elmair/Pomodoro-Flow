@@ -1,0 +1,2 @@
+export const MAX_NOTIFICATIONS = 99
+export const MAX_SESSION_HISTORY = 100
