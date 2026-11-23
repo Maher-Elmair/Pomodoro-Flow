@@ -1,6 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
+import App from '@/app/App'
 
 // Server snapshot = false, client snapshot = true ⇒ renders nothing during SSR
 // and the first hydration pass, then mounts the app. Same effect as the old
@@ -14,6 +15,5 @@ export default function DashboardClient() {
     () => false,
   )
   if (!mounted) return null
-  // PHASE 7: replace this line with <App />  (import App from '@/app/App')
-  return <div className="min-h-screen bg-background text-foreground" />
+  return <App />
 }

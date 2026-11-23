@@ -235,3 +235,41 @@
     animation: none;
   }
 }
+
+/* Ambient particle animation background */
+.ambient {
+  --peak: var(--peak-light);
+}
+.dark .ambient {
+  --peak: var(--peak-dark);
+}
+
+.ambient .particle {
+  opacity: 0;
+  animation:
+    drift ease-in-out infinite alternate,
+    fade ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes drift {
+  to {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+
+@keyframes fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: var(--peak);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient .particle {
+    animation: fade 12s ease-in-out infinite;
+  }
+}

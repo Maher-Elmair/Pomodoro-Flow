@@ -1,13 +1,8 @@
-
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import {
-  animate,
-  useMotionValue,
-  type Variants,
-} from 'motion/react'
+import type { Variants } from 'motion/react'
 
 // ============================================
 // Configuration
@@ -15,13 +10,36 @@ import {
 
 // Countdown configuration
 export const REDIRECT_SECONDS = 60
+export const TOTAL_MS = REDIRECT_SECONDS * 1000
 export const COMPLETE_DELAY_MS = 700
 
 // Path display configuration
 export const MAX_PATH_CHARS = 12
 
-// Clock ticks
-export const TICKS = Array.from({ length: 60 }, (_, i) => i)
+// Ring geometry — identical to FocusMode / PomodoroTimer
+export const RADIUS = 108
+export const CIRCUMFERENCE = 2 * Math.PI * RADIUS
+export const CENTER = 128 // the SVG viewBox is 256 x 256
+
+// Round so the server and the browser print identical numbers (Math.cos/sin can differ
+// in the last digits, which caused a hydration mismatch on the tick <line>s).
+const round = (n: number) => Math.round(n * 1000) / 1000
+
+// Clock ticks — computed once, same as FocusMode
+export const TICKS = Array.from({ length: 60 }, (_, i) => {
+  const angle = (i / 60) * Math.PI * 2 - Math.PI / 2
+  const major = i % 5 === 0
+  const r1 = RADIUS + 9
+  const r2 = RADIUS + (major ? 17 : 13)
+  return {
+    i,
+    major,
+    x1: round(CENTER + Math.cos(angle) * r1),
+    y1: round(CENTER + Math.sin(angle) * r1),
+    x2: round(CENTER + Math.cos(angle) * r2),
+    y2: round(CENTER + Math.sin(angle) * r2),
+  }
+})
 
 // ============================================
 // Types
@@ -78,63 +96,63 @@ export function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
 }
 
-// Convert seconds to mm:ss
+// Convert seconds to { m, s } — same shape as FocusMode
 export function formatTime(totalSeconds: number) {
-  const minutes = Math.floor(totalSeconds / 60)
-  const seconds = totalSeconds % 60
-
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
-}
-
-// Deterministic random generator for consistent server/client output
-function mulberry32(seed: number) {
-  return () => {
-    seed |= 0
-    seed = (seed + 0x6d2b79f5) | 0
-
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  return {
+    m: Math.floor(totalSeconds / 60)
+      .toString()
+      .padStart(2, '0'),
+    s: (totalSeconds % 60).toString().padStart(2, '0'),
   }
 }
 
-// Floating background particles
-const rand = mulberry32(404)
+// Transparent version of ANY css color (hex, rgb, hsl, oklch, var(...)).
+export const alpha = (color: string, percent: number) =>
+  `color-mix(in oklab, ${color} ${percent}%, transparent)`
 
-export const PARTICLES = Array.from({ length: 8 }, (_, i) => ({
-  id: i,
-  x: Math.round(rand() * 100),
-  y: Math.round(rand() * 100),
-  size: 3 + Math.round(rand() * 3),
-  duration: 6 + Math.round(rand() * 6),
-  delay: Math.round(rand() * 4),
-  drift: 16 + Math.round(rand() * 24),
-}))
+// Ring color — local to this page (no dependency on timer-constants).
+// Uses the theme's primary color and shifts toward red during the last 20% of the time.
+export const RING_COLOR = 'var(--color-primary)'
+
+export const getRingColor = (color: string, progress: number) => {
+  const LOW = 0.2
+  if (progress >= LOW) return color
+  const mix = Math.round((1 - progress / LOW) * 100)
+  return `color-mix(in oklab, ${color}, oklch(0.65 0.22 25) ${mix}%)`
+}
 
 // ============================================
 // Not Found Timer Hook
 // ============================================
 
+/**
+ * The real countdown is wall-clock based (`endsAt`), exactly like the main timer:
+ *  - `seconds` is refreshed 4x per second for the digits,
+ *  - the ring itself is animated per frame by <RingProgress> from `endsAt`,
+ *  - `progress` is the static value used while the timer is not running.
+ */
 export function useNotFoundTimer() {
   const router = useRouter()
 
   const [status, setStatus] = useState<Status>('counting')
   const [seconds, setSeconds] = useState(REDIRECT_SECONDS)
 
-  // Animation and timer references
-  const controlsRef = useRef<ReturnType<typeof animate> | null>(null)
+  // Time left (ms) while the timer is NOT running (initial / paused / finished)
+  const [remainingMs, setRemainingMs] = useState(TOTAL_MS)
+
+  // Wall-clock end time while running. `null` on the server and while paused,
+  // so nothing time-dependent is rendered during hydration.
+  const [endsAt, setEndsAt] = useState<number | null>(null)
+
+  // Timer references
   const endTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const redirectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // Real countdown deadline
+  // Same deadline as `endsAt`, readable from callbacks without stale closures
   const deadlineRef = useRef(0)
 
   // Prevent duplicate completion
   const completedRef = useRef(false)
-
-  // Visual countdown value
-  const elapsed = useMotionValue(0)
 
   // True when the countdown has finished
   const isFinished = status === 'redirecting' || status === 'expired'
@@ -146,13 +164,12 @@ export function useNotFoundTimer() {
 
       completedRef.current = true
 
-      controlsRef.current?.stop()
-
       if (endTimerRef.current) {
         clearTimeout(endTimerRef.current)
       }
 
-      elapsed.set(REDIRECT_SECONDS)
+      setEndsAt(null)
+      setRemainingMs(0)
       setSeconds(0)
 
       if (!shouldRedirect) {
@@ -166,49 +183,35 @@ export function useNotFoundTimer() {
         router.push('/')
       }, COMPLETE_DELAY_MS)
     },
-    [elapsed, router],
+    [router],
   )
 
-  // Start or resume the countdown
+  // Start or resume the countdown for `ms` milliseconds
   const startCountdown = useCallback(
-    (delay = 0) => {
-      controlsRef.current?.stop()
-
+    (ms: number) => {
       if (endTimerRef.current) {
         clearTimeout(endTimerRef.current)
       }
 
-      const remaining = REDIRECT_SECONDS - elapsed.get()
-      const totalMs = (delay + remaining) * 1000
-
       // Save the real end time
-      deadlineRef.current = Date.now() + totalMs
+      deadlineRef.current = Date.now() + ms
+      setEndsAt(deadlineRef.current)
 
-      // Animate the visual countdown
-      controlsRef.current = animate(elapsed, REDIRECT_SECONDS, {
-        duration: remaining,
-        delay,
-        ease: 'linear',
-      })
-
-      // Run the actual countdown independently of animation
+      // Stay on the page if the countdown ended while the tab was hidden
       endTimerRef.current = setTimeout(() => {
         completeCountdown(!document.hidden)
-      }, totalMs)
+      }, ms)
     },
-    [elapsed, completeCountdown],
+    [completeCountdown],
   )
 
   // Initialize and clean up the countdown
   useEffect(() => {
     completedRef.current = false
 
-    elapsed.set(0)
-    startCountdown(0.3)
+    startCountdown(TOTAL_MS)
 
     return () => {
-      controlsRef.current?.stop()
-
       if (endTimerRef.current) {
         clearTimeout(endTimerRef.current)
       }
@@ -217,51 +220,29 @@ export function useNotFoundTimer() {
         clearTimeout(redirectTimeoutRef.current)
       }
     }
-  }, [elapsed, startCountdown])
+  }, [startCountdown])
 
-  // Update the remaining time using the real clock
+  // Update the digits using the real clock
   useEffect(() => {
-    if (status !== 'counting') return
+    if (status !== 'counting' || endsAt === null) return
 
-    const tick = () => {
-      const remaining = (deadlineRef.current - Date.now()) / 1000
+    const id = setInterval(() => {
+      const remaining = (endsAt - Date.now()) / 1000
 
       setSeconds(clamp(Math.ceil(remaining), 0, REDIRECT_SECONDS))
-    }
-
-    const id = setInterval(tick, 250)
+    }, 250)
 
     return () => clearInterval(id)
-  }, [status])
+  }, [status, endsAt])
 
-  // Synchronize the countdown when returning to the tab
+  // If the deadline passed while the tab was in the background, stay on the page
   useEffect(() => {
     const onVisibilityChange = () => {
       if (document.hidden || status !== 'counting') return
 
-      const remaining = (deadlineRef.current - Date.now()) / 1000
-
-      if (remaining <= 0) {
-        // Stay on the page if the countdown expired in another tab
+      if (deadlineRef.current - Date.now() <= 0) {
         completeCountdown(false)
-        return
       }
-
-      // Synchronize the visual countdown with the real clock
-      const elapsedNow = clamp(
-        REDIRECT_SECONDS - remaining,
-        0,
-        REDIRECT_SECONDS,
-      )
-
-      controlsRef.current?.stop()
-
-      elapsed.set(elapsedNow)
-
-      controlsRef.current = animate(elapsed, REDIRECT_SECONDS, {
-        duration: REDIRECT_SECONDS - elapsedNow,
-        ease: 'linear',
-      })
     }
 
     document.addEventListener('visibilitychange', onVisibilityChange)
@@ -269,34 +250,28 @@ export function useNotFoundTimer() {
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [status, elapsed, completeCountdown])
+  }, [status, completeCountdown])
 
   // Pause the countdown
   const pauseRedirect = useCallback(() => {
-    controlsRef.current?.stop()
-
     if (endTimerRef.current) {
       clearTimeout(endTimerRef.current)
     }
 
     // Calculate the remaining time using the real clock
-    const remaining = clamp(
-      (deadlineRef.current - Date.now()) / 1000,
-      0,
-      REDIRECT_SECONDS,
-    )
+    const remaining = clamp(deadlineRef.current - Date.now(), 0, TOTAL_MS)
 
-    elapsed.set(REDIRECT_SECONDS - remaining)
-
-    setSeconds(Math.ceil(remaining))
+    setRemainingMs(remaining)
+    setSeconds(Math.ceil(remaining / 1000))
+    setEndsAt(null)
     setStatus('paused')
-  }, [elapsed])
+  }, [])
 
   // Resume the countdown
   const resumeRedirect = useCallback(() => {
     setStatus('counting')
-    startCountdown()
-  }, [startCountdown])
+    startCountdown(remainingMs)
+  }, [remainingMs, startCountdown])
 
   // Toggle pause/resume
   const togglePause = useCallback(() => {
@@ -309,12 +284,8 @@ export function useNotFoundTimer() {
 
   // Update the browser tab title
   useEffect(() => {
-    const label =
-      status === 'paused'
-        ? 'Paused'
-        : status === 'expired'
-          ? 'Time’s up'
-          : formatTime(seconds)
+    const { m, s } = formatTime(seconds)
+    const label = status === 'paused' ? 'Paused' : status === 'expired' ? 'Time’s up' : `${m}:${s}`
 
     document.title = `404 · ${label} | PomodoroFlow`
   }, [seconds, status])
@@ -328,11 +299,7 @@ export function useNotFoundTimer() {
       const target = e.target as HTMLElement
 
       // Ignore shortcuts while typing
-      if (
-        target.tagName === 'INPUT' ||
-        target.tagName === 'TEXTAREA' ||
-        target.isContentEditable
-      ) {
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
         return
       }
 
@@ -365,18 +332,12 @@ export function useNotFoundTimer() {
     }
   }, [router, togglePause, status])
 
-  // Formatted timer label
-  const timeLabel =
-    status === 'paused'
-      ? `Paused · ${formatTime(seconds)}`
-      : formatTime(seconds)
-
   return {
     status,
     seconds,
-    elapsed,
+    endsAt,
+    progress: remainingMs / TOTAL_MS,
     isFinished,
-    timeLabel,
     pauseRedirect,
     resumeRedirect,
     togglePause,

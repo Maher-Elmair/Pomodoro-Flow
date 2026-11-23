@@ -1,0 +1,305 @@
+import { useShallow } from 'zustand/react/shallow'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { motion } from 'motion/react'
+import { Toaster } from './components/ui/sonner'
+import { TooltipProvider } from './components/ui/tooltip'
+import { toast } from 'sonner'
+import { useStore } from './store/useStore'
+import { actionForCode, resolveShortcuts } from './domain/shortcuts/shortcuts'
+import { useIdleDetection } from './hooks/useIdleDetection'
+import ParticlesBackground from './components/ParticlesBackground'
+
+function Card({
+  children,
+  className = '',
+  id,
+}: {
+  children?: ReactNode
+  className?: string
+  id?: string
+}) {
+  return (
+    <motion.div
+      id={id}
+      whileHover={{ y: -2, boxShadow: '0 10px 30px -12px rgba(0,0,0,0.35)' }}
+      transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+      className={`rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/25 ${className}`}
+    >
+      {children}
+    </motion.div>
+  )
+}
+
+function Dashboard() {
+  const {
+    settings,
+    updateSettings,
+    resetTimer,
+    setMode,
+    setFocusMode,
+    setSettingsOpen,
+    requestStart,
+  } = useStore(
+    useShallow((s) => ({
+      settings: s.settings,
+      updateSettings: s.updateSettings,
+      resetTimer: s.resetTimer,
+      setMode: s.setMode,
+      setFocusMode: s.setFocusMode,
+      setSettingsOpen: s.setSettingsOpen,
+      requestStart: s.requestStart,
+    })),
+  )
+
+  // Apply theme via class toggle. The pre-hydration script in layout.tsx applies
+  // this synchronously on first paint; this effect keeps the class in sync when
+  // the user changes the setting and listens to system changes.
+  useEffect(() => {
+    const apply = () => {
+      const t = settings.theme
+      const isDark =
+        t === 'dark' ||
+        (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+      document.documentElement.classList.toggle('dark', isDark)
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
+    }
+    apply()
+    if (settings.theme === 'system') {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)')
+      mq.addEventListener('change', apply)
+      return () => mq.removeEventListener('change', apply)
+    }
+  }, [settings.theme])
+
+  // Toast when start is blocked because no task is selected
+  useEffect(() => {
+    const onNoTask = () =>
+      toast.warning('Pick a task before starting a focus session', {
+        description: 'Choose or create a task to track your progress.',
+        duration: 2400,
+      })
+    window.addEventListener('focusflow:no-task', onNoTask)
+    return () => window.removeEventListener('focusflow:no-task', onNoTask)
+  }, [])
+
+  // Global keyboard shortcuts — one listener, bindings from settings.
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat) return
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      const t = e.target as HTMLElement | null
+      const tag = t?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable) return
+      const st = useStore.getState()
+      // Never fire page commands behind an open dialog / sheet / palette.
+      if (st.isCommandPaletteOpen || document.querySelector('[role="dialog"],[role="alertdialog"]'))
+        return
+      const action = actionForCode(resolveShortcuts(st.settings.shortcuts), e.code)
+      if (!action) return
+      // Let Space/Enter activate a focused button normally — except our own
+      // start/pause which should win to avoid toggling twice.
+      e.preventDefault()
+      switch (action) {
+        case 'startPause': {
+          if (st.isFocusMode) return
+          ;(document.activeElement as HTMLElement | null)?.blur?.()
+          const running = st.isRunning
+          requestStart()
+          toast(running ? 'Timer paused' : 'Timer started', { duration: 1200 })
+          return
+        }
+        case 'reset':
+          if (st.isFocusMode) return
+          resetTimer()
+          toast('Timer reset', { duration: 1200 })
+          return
+        case 'newTask':
+          document.dispatchEvent(new CustomEvent('open-add-task'))
+          return
+        case 'focusMode':
+          setFocusMode(!st.isFocusMode)
+          return
+        case 'openSettings':
+          setSettingsOpen(true)
+          return
+        case 'commandPalette':
+          st.setCommandPaletteOpen(true)
+          return
+        case 'toggleTheme': {
+          const next = st.settings.theme === 'dark' ? 'light' : 'dark'
+          updateSettings({ theme: next })
+          toast(`Switched to ${next} mode`, { duration: 1200 })
+          return
+        }
+        case 'modeFocus':
+          setMode('pomodoro')
+          return
+        case 'modeShortBreak':
+          setMode('shortBreak')
+          return
+        case 'modeLongBreak':
+          setMode('longBreak')
+          return
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [requestStart, resetTimer, setFocusMode, setMode, setSettingsOpen, updateSettings])
+
+  // Lock the Tasks column to the measured height of the Timer column (desktop
+  // only) so both columns stay equal and the task list scrolls internally.
+  const leftColRef = useRef<HTMLDivElement>(null)
+  const [leftColHeight, setLeftColHeight] = useState<number | null>(null)
+  useEffect(() => {
+    const el = leftColRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const measure = () =>
+      setLeftColHeight(mq.matches ? Math.round(el.getBoundingClientRect().height) : null)
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    mq.addEventListener('change', measure)
+    measure()
+    return () => {
+      ro.disconnect()
+      mq.removeEventListener('change', measure)
+    }
+  }, [])
+
+  return (
+    <div className="isolate min-h-screen bg-background text-foreground">
+      {/* ambient particle background */}
+      <ParticlesBackground />
+      {/* <Header /> */}
+
+      <main className="mx-auto max-w-7xl px-4 pb-16 pt-5 sm:px-6 lg:px-8 space-y-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:items-start">
+          <div ref={leftColRef} className="flex flex-col gap-3">
+            <Card className="relative overflow-hidden">
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'radial-gradient(circle at 50% 30%, rgba(249,115,22,0.10) 0%, transparent 65%)',
+                }}
+              />
+              <div className="relative space-y-4">
+                {/* <PomodoroTimer /> */}
+                <div className="border-t border-border pt-3">
+                  {/* <SessionFlowViz /> */}
+                </div>
+              </div>
+            </Card>
+
+            <Card className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+                    <span className="relative inline-flex h-full w-full rounded-full bg-primary" />
+                  </span>
+                  <span
+                    className="text-foreground"
+                    style={{ fontWeight: 600, fontSize: '0.8125rem' }}
+                  >
+                    Currently Focusing
+                  </span>
+                </div>
+                <span
+                  className="text-muted-foreground uppercase tracking-wider"
+                  style={{ fontSize: '0.6rem', fontWeight: 600 }}
+                >
+                  Focus Session
+                </span>
+              </div>
+
+              {/* <ActiveFocusPanel /> */}
+
+              <div className="border-t border-border/70 pt-3">
+                {/* <FocusQueue /> */}
+              </div>
+            </Card>
+          </div>
+
+          <div
+            className="flex min-h-0 flex-col gap-4"
+            style={leftColHeight ? { height: leftColHeight } : { maxHeight: '58rem' }}
+          >
+            <Card
+              id="tasks-section"
+              className="flex min-h-0 flex-1 flex-col scroll-mt-24"
+            >
+              {/* <TaskManager /> */}
+            </Card>
+            <Card>
+              {/* <TodaySummary /> */}
+            </Card>
+          </div>
+        </div>
+
+        <Card>
+          {/* <StatsPanel /> */}
+        </Card>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <Card>
+            {/* SessionHistory (lazy + Suspense) */}
+          </Card>
+          <Card>
+            {/* AnalyticsPanel (lazy + Suspense) */}
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:items-stretch">
+          <Card className="flex h-full flex-col">
+            {/* GoalsPanel (lazy + Suspense) */}
+          </Card>
+          <Card className="flex h-full flex-col">
+            {/* AchievementsPanel (lazy + Suspense) */}
+          </Card>
+          <Card className="flex h-full flex-col md:col-span-2 lg:col-span-1">
+            {/* <BackgroundSounds /> */}
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Card>
+            {/* <MotivationWidget /> */}
+          </Card>
+          <Card>
+            {/* <KeyboardShortcuts /> */}
+          </Card>
+        </div>
+      </main>
+
+      {/* <TimerController /> */}
+      {/* <FocusMode /> */}
+      {/* <SettingsDrawer /> */}
+      {/* <SessionCompletionModal /> */}
+      {/* <NoTaskWarningModal /> */}
+      {/* <TaskSwitchConfirmModal /> */}
+      {/* <CommandPalette /> */}
+      {/* <NotificationCenter /> */}
+      {/* PHASE 10: <AccountPanel /> */}
+    </div>
+  )
+}
+
+function AppShell() {
+  useIdleDetection()
+  // PHASE 10: restore useAuthSession + startSync/stopSync effect, <MigrationDialog />.
+  return (
+    <>
+      <Dashboard />
+      <Toaster richColors position="bottom-right" />
+    </>
+  )
+}
+
+export default function App() {
+  return (
+    <TooltipProvider delayDuration={150}>
+      <AppShell />
+    </TooltipProvider>
+  )
+}
