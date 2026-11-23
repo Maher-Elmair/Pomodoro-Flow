@@ -9,7 +9,9 @@ export function reportError(
   context: Record<string, unknown> = {},
   _options?: ErrorReportOptions,
 ): void {
+  void _options
   if (typeof window === 'undefined') return
+
   try {
     console.error('[app:error]', error, context)
   } catch {
