@@ -9,6 +9,7 @@ import { actionForCode, resolveShortcuts } from './domain/shortcuts/shortcuts'
 import { useIdleDetection } from './hooks/useIdleDetection'
 import ParticlesBackground from './components/ParticlesBackground'
 import { MotivationWidget } from './components/MotivationWidget'
+import { KeyboardShortcuts } from './components/KeyboardShortcuts'
 
 function Card({
   children,
@@ -269,7 +270,8 @@ function Dashboard() {
             <MotivationWidget />
           </Card>
           <Card>
-            {/* <KeyboardShortcuts /> */}
+            {/* Keyboard Shortcuts */}
+            <KeyboardShortcuts />
           </Card>
         </div>
       </main>
