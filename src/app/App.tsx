@@ -8,6 +8,7 @@ import { useStore } from './store/useStore'
 import { actionForCode, resolveShortcuts } from './domain/shortcuts/shortcuts'
 import { useIdleDetection } from './hooks/useIdleDetection'
 import ParticlesBackground from './components/ParticlesBackground'
+import { MotivationWidget } from './components/MotivationWidget'
 
 function Card({
   children,
@@ -264,7 +265,8 @@ function Dashboard() {
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card>
-            {/* <MotivationWidget /> */}
+            {/* Motivation Widget */}
+            <MotivationWidget />
           </Card>
           <Card>
             {/* <KeyboardShortcuts /> */}
