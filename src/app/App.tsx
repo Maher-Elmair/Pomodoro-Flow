@@ -10,6 +10,7 @@ import { useIdleDetection } from './hooks/useIdleDetection'
 import ParticlesBackground from './components/ParticlesBackground'
 import { MotivationWidget } from './components/MotivationWidget'
 import { KeyboardShortcuts } from './components/KeyboardShortcuts'
+import { SessionFlowViz } from './components/SessionFlowViz'
 
 function Card({
   children,
@@ -188,7 +189,8 @@ function Dashboard() {
               <div className="relative space-y-4">
                 {/* <PomodoroTimer /> */}
                 <div className="border-t border-border pt-3">
-                  {/* <SessionFlowViz /> */}
+                  {/* Session Flow Visualization */}
+                  <SessionFlowViz />
                 </div>
               </div>
             </Card>
