@@ -11,6 +11,8 @@ import ParticlesBackground from './components/ParticlesBackground'
 import { MotivationWidget } from './components/MotivationWidget'
 import { KeyboardShortcuts } from './components/KeyboardShortcuts'
 import { SessionFlowViz } from './components/SessionFlowViz'
+import { ActiveFocusPanel } from './components/focus/ActiveFocusPanel'
+import { FocusQueue } from './components/focus/FocusQueue'
 
 function Card({
   children,
@@ -196,31 +198,32 @@ function Dashboard() {
             </Card>
 
             <Card className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="relative flex h-2 w-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="relative flex h-2 w-2 shrink-0">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
                     <span className="relative inline-flex h-full w-full rounded-full bg-primary" />
                   </span>
                   <span
-                    className="text-foreground"
+                    className="truncate text-foreground"
                     style={{ fontWeight: 600, fontSize: '0.8125rem' }}
                   >
                     Currently Focusing
                   </span>
                 </div>
                 <span
-                  className="text-muted-foreground uppercase tracking-wider"
+                  className="whitespace-nowrap text-muted-foreground uppercase tracking-wider"
                   style={{ fontSize: '0.6rem', fontWeight: 600 }}
                 >
                   Focus Session
                 </span>
               </div>
-
-              {/* <ActiveFocusPanel /> */}
+              {/* Active Focus Panel */}
+              <ActiveFocusPanel />
 
               <div className="border-t border-border/70 pt-3">
-                {/* <FocusQueue /> */}
+                {/* Focus Queue */}
+                <FocusQueue />
               </div>
             </Card>
           </div>
