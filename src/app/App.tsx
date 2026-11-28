@@ -13,6 +13,7 @@ import { KeyboardShortcuts } from './components/KeyboardShortcuts'
 import { SessionFlowViz } from './components/SessionFlowViz'
 import { ActiveFocusPanel } from './components/focus/ActiveFocusPanel'
 import { FocusQueue } from './components/focus/FocusQueue'
+import { TodaySummary } from './components/TodaySummary'
 
 function Card({
   children,
@@ -239,7 +240,8 @@ function Dashboard() {
               {/* <TaskManager /> */}
             </Card>
             <Card>
-              {/* <TodaySummary /> */}
+              {/* Today's Summary */}
+              <TodaySummary />
             </Card>
           </div>
         </div>
