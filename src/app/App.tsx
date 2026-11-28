@@ -14,6 +14,7 @@ import { SessionFlowViz } from './components/SessionFlowViz'
 import { ActiveFocusPanel } from './components/focus/ActiveFocusPanel'
 import { FocusQueue } from './components/focus/FocusQueue'
 import { TodaySummary } from './components/TodaySummary'
+import { StatsPanel } from './components/StatsPanel'
 
 function Card({
   children,
@@ -247,7 +248,8 @@ function Dashboard() {
         </div>
 
         <Card>
-          {/* <StatsPanel /> */}
+          {/* Stats Panel */}
+          <StatsPanel />
         </Card>
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
