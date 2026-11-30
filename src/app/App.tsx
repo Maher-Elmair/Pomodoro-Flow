@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { Toaster } from './components/ui/sonner'
 import { TooltipProvider } from './components/ui/tooltip'
@@ -15,6 +15,23 @@ import { ActiveFocusPanel } from './components/focus/ActiveFocusPanel'
 import { FocusQueue } from './components/focus/FocusQueue'
 import { TodaySummary } from './components/TodaySummary'
 import { StatsPanel } from './components/StatsPanel'
+import { Skeleton } from './components/ui/skeleton'
+
+// Below-the-fold, chart-heavy panels are code-split so the timer and task
+// manager stay in the critical bundle. Fallbacks match each card's footprint
+// so the layout never shifts.
+const SessionHistory = lazy(() =>
+  import('./components/SessionHistory').then((m) => ({ default: m.SessionHistory })),
+)
+
+function PanelFallback({ height = 220 }: { height?: number }) {
+  return (
+    <div className="space-y-3" style={{ minHeight: height }}>
+      <Skeleton className="h-4 w-32" />
+      <Skeleton className="h-[calc(100%-2rem)] w-full" style={{ height: height - 40 }} />
+    </div>
+  )
+}
 
 function Card({
   children,
@@ -254,7 +271,9 @@ function Dashboard() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <Card>
-            {/* SessionHistory (lazy + Suspense) */}
+            <Suspense fallback={<PanelFallback height={260} />}>
+              <SessionHistory />
+            </Suspense>
           </Card>
           <Card>
             {/* AnalyticsPanel (lazy + Suspense) */}
