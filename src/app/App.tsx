@@ -33,6 +33,10 @@ function PanelFallback({ height = 220 }: { height?: number }) {
   )
 }
 
+const GoalsPanel = lazy(() =>
+  import('./components/GoalsPanel').then((m) => ({ default: m.GoalsPanel })),
+)
+
 function Card({
   children,
   className = '',
@@ -283,6 +287,9 @@ function Dashboard() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:items-stretch">
           <Card className="flex h-full flex-col">
             {/* GoalsPanel (lazy + Suspense) */}
+            <Suspense fallback={<PanelFallback />}>
+              <GoalsPanel />
+            </Suspense>
           </Card>
           <Card className="flex h-full flex-col">
             {/* AchievementsPanel (lazy + Suspense) */}
