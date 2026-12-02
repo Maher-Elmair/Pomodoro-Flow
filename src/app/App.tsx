@@ -37,6 +37,12 @@ const GoalsPanel = lazy(() =>
   import('./components/GoalsPanel').then((m) => ({ default: m.GoalsPanel })),
 )
 
+const AchievementsPanel = lazy(() =>
+  import('./components/AchievementsPanel').then((m) => ({
+    default: m.AchievementsPanel,
+  })),
+)
+
 function Card({
   children,
   className = '',
@@ -293,6 +299,9 @@ function Dashboard() {
           </Card>
           <Card className="flex h-full flex-col">
             {/* AchievementsPanel (lazy + Suspense) */}
+            <Suspense fallback={<PanelFallback />}>
+              <AchievementsPanel />
+            </Suspense>
           </Card>
           <Card className="flex h-full flex-col md:col-span-2 lg:col-span-1">
             {/* <BackgroundSounds /> */}
