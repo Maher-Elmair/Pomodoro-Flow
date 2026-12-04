@@ -43,6 +43,12 @@ const AchievementsPanel = lazy(() =>
   })),
 )
 
+const AnalyticsPanel = lazy(() =>
+  import('./components/analytics/AnalyticsPanel').then((m) => ({
+    default: m.AnalyticsPanel,
+  })),
+)
+
 function Card({
   children,
   className = '',
@@ -287,6 +293,9 @@ function Dashboard() {
           </Card>
           <Card>
             {/* AnalyticsPanel (lazy + Suspense) */}
+            <Suspense fallback={<PanelFallback height={260} />}>
+              <AnalyticsPanel />
+            </Suspense>
           </Card>
         </div>
 
