@@ -16,6 +16,7 @@ import { FocusQueue } from './components/focus/FocusQueue'
 import { TodaySummary } from './components/TodaySummary'
 import { StatsPanel } from './components/StatsPanel'
 import { Skeleton } from './components/ui/skeleton'
+import { Header } from './components/Header'
 
 // Below-the-fold, chart-heavy panels are code-split so the timer and task
 // manager stay in the critical bundle. Fallbacks match each card's footprint
@@ -210,7 +211,8 @@ function Dashboard() {
     <div className="isolate min-h-screen bg-background text-foreground">
       {/* ambient particle background */}
       <ParticlesBackground />
-      {/* <Header /> */}
+      {/* Header */}
+      <Header />
 
       <main className="mx-auto max-w-7xl px-4 pb-16 pt-5 sm:px-6 lg:px-8 space-y-4">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:items-start">
@@ -267,10 +269,7 @@ function Dashboard() {
             className="flex min-h-0 flex-col gap-4"
             style={leftColHeight ? { height: leftColHeight } : { maxHeight: '58rem' }}
           >
-            <Card
-              id="tasks-section"
-              className="flex min-h-0 flex-1 flex-col scroll-mt-24"
-            >
+            <Card id="tasks-section" className="flex min-h-0 flex-1 flex-col scroll-mt-24">
               {/* <TaskManager /> */}
             </Card>
             <Card>
