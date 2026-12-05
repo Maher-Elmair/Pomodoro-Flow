@@ -10,13 +10,15 @@ import { useIdleDetection } from './hooks/useIdleDetection'
 import ParticlesBackground from './components/ParticlesBackground'
 import { MotivationWidget } from './components/MotivationWidget'
 import { KeyboardShortcuts } from './components/KeyboardShortcuts'
-import { SessionFlowViz } from './components/SessionFlowViz'
+import { SessionFlowViz } from './components/timer/SessionFlowViz'
 import { ActiveFocusPanel } from './components/focus/ActiveFocusPanel'
 import { FocusQueue } from './components/focus/FocusQueue'
 import { TodaySummary } from './components/TodaySummary'
 import { StatsPanel } from './components/StatsPanel'
 import { Skeleton } from './components/ui/skeleton'
 import { Header } from './components/Header'
+import { TimerController } from './components/timer/TimerController'
+import { PomodoroTimer } from './components/timer/PomodoroTimer'
 
 // Below-the-fold, chart-heavy panels are code-split so the timer and task
 // manager stay in the critical bundle. Fallbacks match each card's footprint
@@ -226,7 +228,8 @@ function Dashboard() {
                 }}
               />
               <div className="relative space-y-4">
-                {/* <PomodoroTimer /> */}
+                {/* Pomodoro Timer */}
+                <PomodoroTimer />
                 <div className="border-t border-border pt-3">
                   {/* Session Flow Visualization */}
                   <SessionFlowViz />
@@ -328,7 +331,8 @@ function Dashboard() {
         </div>
       </main>
 
-      {/* <TimerController /> */}
+      {/* Timer Controller */}
+      <TimerController />
       {/* <FocusMode /> */}
       {/* <SettingsDrawer /> */}
       {/* <SessionCompletionModal /> */}
