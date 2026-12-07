@@ -19,6 +19,9 @@ import { Skeleton } from './components/ui/skeleton'
 import { Header } from './components/Header'
 import { TimerController } from './components/timer/TimerController'
 import { PomodoroTimer } from './components/timer/PomodoroTimer'
+import { NoTaskWarningModal } from './components/tasks/NoTaskWarningModal'
+import { TaskSwitchConfirmModal } from './components/tasks/TaskSwitchConfirmModal'
+import { TaskManager } from './components/tasks/TaskManager'
 
 // Below-the-fold, chart-heavy panels are code-split so the timer and task
 // manager stay in the critical bundle. Fallbacks match each card's footprint
@@ -273,7 +276,8 @@ function Dashboard() {
             style={leftColHeight ? { height: leftColHeight } : { maxHeight: '58rem' }}
           >
             <Card id="tasks-section" className="flex min-h-0 flex-1 flex-col scroll-mt-24">
-              {/* <TaskManager /> */}
+              {/* Task Manager */}
+              <TaskManager />
             </Card>
             <Card>
               {/* Today's Summary */}
@@ -336,8 +340,10 @@ function Dashboard() {
       {/* <FocusMode /> */}
       {/* <SettingsDrawer /> */}
       {/* <SessionCompletionModal /> */}
-      {/* <NoTaskWarningModal /> */}
-      {/* <TaskSwitchConfirmModal /> */}
+      {/* No Task Warning Modal */}
+      <NoTaskWarningModal />
+      {/* Task Switch Confirm Modal */}
+      <TaskSwitchConfirmModal />
       {/* <CommandPalette /> */}
       {/* <NotificationCenter /> */}
       {/* PHASE 10: <AccountPanel /> */}
