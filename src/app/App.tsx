@@ -22,6 +22,7 @@ import { PomodoroTimer } from './components/timer/PomodoroTimer'
 import { NoTaskWarningModal } from './components/tasks/NoTaskWarningModal'
 import { TaskSwitchConfirmModal } from './components/tasks/TaskSwitchConfirmModal'
 import { TaskManager } from './components/tasks/TaskManager'
+import { SessionCompletionModal } from './components/SessionCompletionModal'
 
 // Below-the-fold, chart-heavy panels are code-split so the timer and task
 // manager stay in the critical bundle. Fallbacks match each card's footprint
@@ -339,7 +340,8 @@ function Dashboard() {
       <TimerController />
       {/* <FocusMode /> */}
       {/* <SettingsDrawer /> */}
-      {/* <SessionCompletionModal /> */}
+      {/* session completion modal */}
+      <SessionCompletionModal />
       {/* No Task Warning Modal */}
       <NoTaskWarningModal />
       {/* Task Switch Confirm Modal */}
