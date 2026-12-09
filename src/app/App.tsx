@@ -23,6 +23,7 @@ import { NoTaskWarningModal } from './components/tasks/NoTaskWarningModal'
 import { TaskSwitchConfirmModal } from './components/tasks/TaskSwitchConfirmModal'
 import { TaskManager } from './components/tasks/TaskManager'
 import { SessionCompletionModal } from './components/SessionCompletionModal'
+import { FocusMode } from './components/FocusMode'
 
 // Below-the-fold, chart-heavy panels are code-split so the timer and task
 // manager stay in the critical bundle. Fallbacks match each card's footprint
@@ -338,7 +339,8 @@ function Dashboard() {
 
       {/* Timer Controller */}
       <TimerController />
-      {/* <FocusMode /> */}
+      {/* Focus Mode */}
+      <FocusMode />
       {/* <SettingsDrawer /> */}
       {/* session completion modal */}
       <SessionCompletionModal />
