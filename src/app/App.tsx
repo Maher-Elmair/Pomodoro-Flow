@@ -24,6 +24,7 @@ import { TaskSwitchConfirmModal } from './components/tasks/TaskSwitchConfirmModa
 import { TaskManager } from './components/tasks/TaskManager'
 import { SessionCompletionModal } from './components/SessionCompletionModal'
 import { FocusMode } from './components/FocusMode'
+import { BackgroundSounds } from './components/BackgroundSounds'
 
 // Below-the-fold, chart-heavy panels are code-split so the timer and task
 // manager stay in the critical bundle. Fallbacks match each card's footprint
@@ -321,7 +322,8 @@ function Dashboard() {
             </Suspense>
           </Card>
           <Card className="flex h-full flex-col md:col-span-2 lg:col-span-1">
-            {/* <BackgroundSounds /> */}
+            {/* Background Sounds */}
+            <BackgroundSounds />
           </Card>
         </div>
 
