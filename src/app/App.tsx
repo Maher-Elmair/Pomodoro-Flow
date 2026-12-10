@@ -25,6 +25,7 @@ import { TaskManager } from './components/tasks/TaskManager'
 import { SessionCompletionModal } from './components/SessionCompletionModal'
 import { FocusMode } from './components/FocusMode'
 import { BackgroundSounds } from './components/BackgroundSounds'
+import { SettingsDrawer } from './components/SettingsDrawer'
 
 // Below-the-fold, chart-heavy panels are code-split so the timer and task
 // manager stay in the critical bundle. Fallbacks match each card's footprint
@@ -343,7 +344,8 @@ function Dashboard() {
       <TimerController />
       {/* Focus Mode */}
       <FocusMode />
-      {/* <SettingsDrawer /> */}
+      {/* Settings Drawer */}
+      <SettingsDrawer />
       {/* session completion modal */}
       <SessionCompletionModal />
       {/* No Task Warning Modal */}
