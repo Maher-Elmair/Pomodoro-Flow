@@ -26,6 +26,7 @@ import { SessionCompletionModal } from './components/SessionCompletionModal'
 import { FocusMode } from './components/FocusMode'
 import { BackgroundSounds } from './components/BackgroundSounds'
 import { SettingsDrawer } from './components/SettingsDrawer'
+import { CommandPalette } from './components/CommandPalette'
 
 // Below-the-fold, chart-heavy panels are code-split so the timer and task
 // manager stay in the critical bundle. Fallbacks match each card's footprint
@@ -352,7 +353,8 @@ function Dashboard() {
       <NoTaskWarningModal />
       {/* Task Switch Confirm Modal */}
       <TaskSwitchConfirmModal />
-      {/* <CommandPalette /> */}
+      {/* Command Palette */}
+      <CommandPalette />
       {/* <NotificationCenter /> */}
       {/* PHASE 10: <AccountPanel /> */}
     </div>

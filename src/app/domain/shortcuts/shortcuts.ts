@@ -14,6 +14,8 @@ export type ShortcutAction =
   | 'commandPalette'
   | 'openSettings'
   | 'toggleTheme'
+  | 'notifications'
+  | 'account'
 
 export type ShortcutMap = Record<ShortcutAction, string>
 
@@ -28,6 +30,8 @@ export const DEFAULT_SHORTCUTS: ShortcutMap = {
   commandPalette: 'KeyK',
   openSettings: 'KeyS',
   toggleTheme: 'KeyT',
+  notifications: 'KeyO',
+  account: 'KeyA',
 }
 
 export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
@@ -41,6 +45,8 @@ export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
   commandPalette: 'Command palette',
   openSettings: 'Open settings',
   toggleTheme: 'Toggle theme',
+  notifications: 'Open notifications',
+  account: 'Open account',
 }
 
 export const SHORTCUT_ACTIONS = Object.keys(DEFAULT_SHORTCUTS) as ShortcutAction[]
