@@ -27,6 +27,7 @@ import { FocusMode } from './components/FocusMode'
 import { BackgroundSounds } from './components/BackgroundSounds'
 import { SettingsDrawer } from './components/SettingsDrawer'
 import { CommandPalette } from './components/CommandPalette'
+import { NotificationCenter } from './components/NotificationCenter'
 
 // Below-the-fold, chart-heavy panels are code-split so the timer and task
 // manager stay in the critical bundle. Fallbacks match each card's footprint
@@ -298,6 +299,7 @@ function Dashboard() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <Card>
+            {/* Session History (lazy + Suspense) */}
             <Suspense fallback={<PanelFallback height={260} />}>
               <SessionHistory />
             </Suspense>
@@ -355,7 +357,8 @@ function Dashboard() {
       <TaskSwitchConfirmModal />
       {/* Command Palette */}
       <CommandPalette />
-      {/* <NotificationCenter /> */}
+      {/* Notification Center */}
+      <NotificationCenter />
       {/* PHASE 10: <AccountPanel /> */}
     </div>
   )
