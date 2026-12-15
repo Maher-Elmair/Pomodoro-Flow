@@ -82,6 +82,20 @@ function Card({
   )
 }
 
+/**
+ * Main Dashboard – Application Integration Layer.
+ *
+ * Serves as the central integration point of Pomodoro Flow, coordinating
+ * the application's core modules, component interactions, and UI lifecycle.
+ *
+ * Integrates timer management, task tracking, focus sessions, productivity
+ * statistics and analytics, goals, achievements, user preferences,
+ * notifications, keyboard shortcuts, and background sounds.
+ *
+ * Follows a Local-First Architecture, ensuring core application features
+ * operate independently without external backend dependencies.
+ */
+
 function Dashboard() {
   const {
     settings,
