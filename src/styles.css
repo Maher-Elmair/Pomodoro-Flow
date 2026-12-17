@@ -187,6 +187,16 @@
     background: transparent;
   }
 
+  /* Prevent background scrolling and eliminate unwanted layout shifts when scroll locking is active. */
+  html:has(body[data-scroll-locked]) {
+    scrollbar-gutter: auto;
+    overflow-y: hidden;
+  }
+
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
+
   /* Interactive cursor */
   button:not(:disabled),
   [role='button']:not(:disabled),

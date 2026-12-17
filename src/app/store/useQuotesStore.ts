@@ -1,60 +1,46 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { quotes as builtInQuotes } from '../data/quotes/en'
-import type { Quote } from '../data/quotes/types'
+import { enqueueOp } from '../lib/cloud/sync'
+import type { QuoteFlagPayload, QuoteSettingsPayload } from '../lib/cloud/quotesSync'
+import { newUuid } from '../lib/uuid'
+import {
+  DEFAULT_QUOTE_SETTINGS,
+  EMPTY_QUOTES_DATA,
+  MAX_AUTHOR_LENGTH,
+  MAX_CUSTOM_QUOTES,
+  MAX_QUOTE_LENGTH,
+  MAX_SOURCE_LENGTH,
+  cleanQuoteInput,
+  isDuplicateQuote,
+  sanitizeQuotesData,
+} from '../domain/quotes/quotes.rules'
+import type {
+  CustomQuote,
+  NewCustomQuote,
+  QuoteResult,
+  QuoteSettings,
+  QuotesData,
+  RemovedQuote,
+} from '../domain/quotes/quotes.types'
 
-// ── Rules for custom quotes. They are enforced HERE (not in the UI), so every screen,
-//    and a future Supabase sync, follows the same rules. ─────────────────────────────
-export const MAX_CUSTOM_QUOTES = 20
-export const MAX_QUOTE_LENGTH = 280
-export const MAX_AUTHOR_LENGTH = 60
-export const MAX_SOURCE_LENGTH = 80
-
-// A quote written by the user. UUID id + timestamps make it ready for syncing later.
-export type CustomQuote = Quote & {
-  createdAt: string
-  updatedAt: string
+// The rules and types live in `domain/quotes`; they are re-exported here so every
+// component keeps importing them from the store, as before.
+export {
+  DEFAULT_QUOTE_SETTINGS,
+  MAX_AUTHOR_LENGTH,
+  MAX_CUSTOM_QUOTES,
+  MAX_QUOTE_LENGTH,
+  MAX_SOURCE_LENGTH,
 }
-
-export type QuoteSettings = {
-  // Id of the quote pinned on the card (null = normal rotation)
-  pinnedId: string | null
-  // Rotate only through the quotes the user added
-  onlyCustom: boolean
-  // Detect the text direction from the quote itself. When off, `rtl` decides.
-  autoDirection: boolean
-  rtl: boolean
-  // Add the source after the author on the card
-  showSourceOnCard: boolean
-}
-
-// Plain JSON only: this is exactly what is persisted (and what will be synced later).
-export type QuotesData = {
-  favoriteIds: string[]
-  // Quotes (built-in or custom) excluded from the card rotation
-  hiddenIds: string[]
-  customQuotes: CustomQuote[]
-  settings: QuoteSettings
-}
-
-export type NewCustomQuote = {
-  text: string
-  author?: string
-  source?: string
-}
-
-export type QuoteErrorReason = 'empty' | 'duplicate' | 'limit'
-
-export type QuoteResult = { ok: true; quote: CustomQuote } | { ok: false; reason: QuoteErrorReason }
-
-// Everything needed to put a deleted quote back exactly as it was (used by the Undo toast)
-export type RemovedQuote = {
-  quote: CustomQuote
-  index: number
-  wasFavorite: boolean
-  wasHidden: boolean
-  wasPinned: boolean
-}
+export type {
+  CustomQuote,
+  NewCustomQuote,
+  QuoteErrorReason,
+  QuoteResult,
+  QuoteSettings,
+  QuotesData,
+  RemovedQuote,
+} from '../domain/quotes/quotes.types'
 
 type QuotesActions = {
   toggleFavorite: (id: string) => void
@@ -67,80 +53,90 @@ type QuotesActions = {
   updateSettings: (patch: Partial<QuoteSettings>) => void
 }
 
-export const DEFAULT_QUOTE_SETTINGS: QuoteSettings = {
-  pinnedId: null,
-  onlyCustom: false,
-  autoDirection: true,
-  rtl: false,
-  showSourceOnCard: false,
-}
+export type QuotesState = QuotesData & QuotesActions
 
-const initialData: QuotesData = {
-  favoriteIds: [],
-  hiddenIds: [],
-  customQuotes: [],
-  settings: DEFAULT_QUOTE_SETTINGS,
-}
-
-// randomUUID only exists in secure contexts (https / localhost), so keep a fallback
-const newId = () =>
-  typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `q-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
-
-// Same quote typed with different spacing or letter case counts as a duplicate
-const normalize = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase()
-
-const clean = (input: NewCustomQuote) => ({
-  text: input.text.trim().slice(0, MAX_QUOTE_LENGTH),
-  author: (input.author ?? '').trim().slice(0, MAX_AUTHOR_LENGTH),
-  source: (input.source ?? '').trim().slice(0, MAX_SOURCE_LENGTH) || undefined,
+/** The plain-JSON part of the store: exactly what is persisted and synced. */
+export const selectQuotesData = (s: QuotesData): QuotesData => ({
+  favoriteIds: s.favoriteIds,
+  hiddenIds: s.hiddenIds,
+  customQuotes: s.customQuotes,
+  settings: s.settings,
+  flagsUpdatedAt: s.flagsUpdatedAt,
+  settingsUpdatedAt: s.settingsUpdatedAt,
 })
 
-function isDuplicate(text: string, custom: CustomQuote[], ignoreId?: string) {
-  const key = normalize(text)
-  return (
-    builtInQuotes.some((q) => normalize(q.text) === key) ||
-    custom.some((q) => q.id !== ignoreId && normalize(q.text) === key)
-  )
+// ── Cloud sync ───────────────────────────────────────────────────────────────────────
+// Every change below also queues an op for Supabase (see lib/cloud/quotesSync.ts).
+// While signed out, `enqueueOp` queues the change for the account that still owns the
+// device (it is sent at that account's next sign-in). A guest's quotes, or any quotes
+// with cloud sync off, simply stay on the device; on sign-in the pull step uploads
+// whatever the cloud lacks.
+
+const nowIso = () => new Date().toISOString()
+
+function queueQuote(type: 'create' | 'update', quote: CustomQuote) {
+  enqueueOp('quote', type, quote.id, quote)
 }
 
-// ── Syncing with Supabase later ──────────────────────────────────────────────────────
-// Every custom quote already has a UUID and createdAt/updatedAt, and all other state is
-// plain JSON (id lists + settings). When you add Supabase:
-//   1. load the rows into this store after sign-in (useQuotesStore.setState({...})),
-//   2. push changes from the actions below (or from useQuotesStore.subscribe),
-//   3. resolve conflicts by `updatedAt`.
-// Bump `version` and add a `migrate` function below if the saved shape ever changes.
-export const useQuotesStore = create<QuotesData & QuotesActions>()(
+function queueFlag(s: QuotesData, quoteId: string) {
+  const payload: QuoteFlagPayload = {
+    quoteId,
+    isFavorite: s.favoriteIds.includes(quoteId),
+    isHidden: s.hiddenIds.includes(quoteId),
+    updatedAt: s.flagsUpdatedAt[quoteId] ?? nowIso(),
+  }
+  enqueueOp('quoteFlag', 'update', quoteId, payload)
+}
+
+function queueSettings(s: QuotesData) {
+  const payload: QuoteSettingsPayload = {
+    settings: s.settings,
+    updatedAt: s.settingsUpdatedAt ?? nowIso(),
+  }
+  enqueueOp('quoteSettings', 'update', 'self', payload)
+}
+
+// ── Local persistence ───────────────────────────────────────────────────────────────
+// Saved in localStorage under `focusflow-quotes`. Whatever is read back is validated
+// (sanitizeQuotesData), so an old, edited or damaged save can never crash the app.
+// Bump `version` and extend `migrate` whenever the saved shape changes:
+//   v1 → v2: added `flagsUpdatedAt` and `settingsUpdatedAt` (needed for cloud sync)
+export const useQuotesStore = create<QuotesState>()(
   persist(
     (set, get) => ({
-      ...initialData,
+      ...EMPTY_QUOTES_DATA,
 
-      toggleFavorite: (id) =>
+      toggleFavorite: (id) => {
         set((s) => ({
           favoriteIds: s.favoriteIds.includes(id)
             ? s.favoriteIds.filter((x) => x !== id)
             : [...s.favoriteIds, id],
-        })),
+          flagsUpdatedAt: { ...s.flagsUpdatedAt, [id]: nowIso() },
+        }))
+        queueFlag(get(), id)
+      },
 
-      toggleHidden: (id) =>
+      toggleHidden: (id) => {
         set((s) => ({
           hiddenIds: s.hiddenIds.includes(id)
             ? s.hiddenIds.filter((x) => x !== id)
             : [...s.hiddenIds, id],
-        })),
+          flagsUpdatedAt: { ...s.flagsUpdatedAt, [id]: nowIso() },
+        }))
+        queueFlag(get(), id)
+      },
 
       addCustomQuote: (input) => {
         const { customQuotes } = get()
-        const data = clean(input)
+        const data = cleanQuoteInput(input)
         if (!data.text) return { ok: false, reason: 'empty' }
         if (customQuotes.length >= MAX_CUSTOM_QUOTES) return { ok: false, reason: 'limit' }
-        if (isDuplicate(data.text, customQuotes)) return { ok: false, reason: 'duplicate' }
+        if (isDuplicateQuote(data.text, customQuotes)) return { ok: false, reason: 'duplicate' }
 
-        const now = new Date().toISOString()
-        const quote: CustomQuote = { id: newId(), ...data, createdAt: now, updatedAt: now }
+        const now = nowIso()
+        const quote: CustomQuote = { id: newUuid(), ...data, createdAt: now, updatedAt: now }
         set({ customQuotes: [...customQuotes, quote] })
+        queueQuote('create', quote)
         return { ok: true, quote }
       },
 
@@ -148,12 +144,13 @@ export const useQuotesStore = create<QuotesData & QuotesActions>()(
         const { customQuotes } = get()
         const current = customQuotes.find((q) => q.id === id)
         if (!current) return { ok: false, reason: 'empty' }
-        const data = clean(input)
+        const data = cleanQuoteInput(input)
         if (!data.text) return { ok: false, reason: 'empty' }
-        if (isDuplicate(data.text, customQuotes, id)) return { ok: false, reason: 'duplicate' }
+        if (isDuplicateQuote(data.text, customQuotes, id)) return { ok: false, reason: 'duplicate' }
 
-        const quote: CustomQuote = { ...current, ...data, updatedAt: new Date().toISOString() }
+        const quote: CustomQuote = { ...current, ...data, updatedAt: nowIso() }
         set({ customQuotes: customQuotes.map((q) => (q.id === id ? quote : q)) })
+        queueQuote('update', quote)
         return { ok: true, quote }
       },
 
@@ -170,12 +167,21 @@ export const useQuotesStore = create<QuotesData & QuotesActions>()(
           wasHidden: s.hiddenIds.includes(id),
           wasPinned: s.settings.pinnedId === id,
         }
+        const flagsUpdatedAt = { ...s.flagsUpdatedAt }
+        delete flagsUpdatedAt[id]
         set({
           customQuotes: s.customQuotes.filter((q) => q.id !== id),
           favoriteIds: s.favoriteIds.filter((x) => x !== id),
           hiddenIds: s.hiddenIds.filter((x) => x !== id),
+          flagsUpdatedAt,
           settings: removed.wasPinned ? { ...s.settings, pinnedId: null } : s.settings,
+          settingsUpdatedAt: removed.wasPinned ? nowIso() : s.settingsUpdatedAt,
         })
+        enqueueOp('quote', 'delete', id, {})
+        // Drops any flag change still waiting to be sent (the database also removes the
+        // flags of a deleted quote, this just keeps the queue from re-creating them).
+        enqueueOp('quoteFlag', 'delete', id, {})
+        if (removed.wasPinned) queueSettings(get())
         return removed
       },
 
@@ -183,44 +189,67 @@ export const useQuotesStore = create<QuotesData & QuotesActions>()(
         const s = get()
         if (s.customQuotes.length >= MAX_CUSTOM_QUOTES) return false
         if (s.customQuotes.some((q) => q.id === quote.id)) return false
-        if (isDuplicate(quote.text, s.customQuotes)) return false
+        if (isDuplicateQuote(quote.text, s.customQuotes)) return false
 
         const customQuotes = [...s.customQuotes]
         customQuotes.splice(Math.min(index, customQuotes.length), 0, quote)
+        const flagged = wasFavorite || wasHidden
         set({
           customQuotes,
           favoriteIds: wasFavorite ? [...s.favoriteIds, quote.id] : s.favoriteIds,
           hiddenIds: wasHidden ? [...s.hiddenIds, quote.id] : s.hiddenIds,
+          flagsUpdatedAt: flagged
+            ? { ...s.flagsUpdatedAt, [quote.id]: nowIso() }
+            : s.flagsUpdatedAt,
           settings: wasPinned ? { ...s.settings, pinnedId: quote.id } : s.settings,
+          settingsUpdatedAt: wasPinned ? nowIso() : s.settingsUpdatedAt,
         })
+        queueQuote('create', quote)
+        if (flagged) queueFlag(get(), quote.id)
+        if (wasPinned) queueSettings(get())
         return true
       },
 
-      updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
+      updateSettings: (patch) => {
+        const current = get().settings
+        const changed = (Object.keys(patch) as (keyof QuoteSettings)[]).some(
+          (k) => patch[k] !== current[k],
+        )
+        if (!changed) return
+        set({ settings: { ...current, ...patch }, settingsUpdatedAt: nowIso() })
+        queueSettings(get())
+      },
     }),
     {
       name: 'focusflow-quotes',
-      version: 1,
+      version: 2,
       // Persist data only, never the actions
-      partialize: (s): QuotesData => ({
-        favoriteIds: s.favoriteIds,
-        hiddenIds: s.hiddenIds,
-        customQuotes: s.customQuotes,
-        settings: s.settings,
-      }),
-      // Merge settings key by key, so settings added in future versions get their defaults.
-      // Lists missing from older saves fall back to the initial empty ones.
-      merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as Partial<QuotesData>
-        return {
-          ...current,
-          ...saved,
-          settings: { ...current.settings, ...saved.settings },
-        }
-      },
+      partialize: (s): QuotesData => selectQuotesData(s),
+      // Older saves (v1 has no timestamps) are completed by sanitizeQuotesData in `merge`.
+      migrate: (persisted) => persisted as QuotesData,
+      // Never trust what was read back: repair it, and fall back to defaults per field.
+      merge: (persisted, current) => ({ ...current, ...sanitizeQuotesData(persisted) }),
     },
   ),
 )
+
+/**
+ * Back to the signed-out defaults. Used when the device switches to another account (or
+ * the signed-in account signs out): this device-wide store belongs to one account at a
+ * time and must never be uploaded into another. Bypasses the actions on purpose, so no
+ * cloud op is queued while the data is dropped.
+ */
+export function resetQuotesState(): void {
+  useQuotesStore.setState({ ...EMPTY_QUOTES_DATA })
+}
+
+// Another tab saved quotes: load them, instead of overwriting them with this tab's
+// older copy on the next change (the same protection the main store has).
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'focusflow-quotes') void useQuotesStore.persist.rehydrate()
+  })
+}
 
 export function resolveDirection(settings: QuoteSettings): 'auto' | 'ltr' | 'rtl' {
   if (settings.autoDirection) return 'auto'

@@ -28,6 +28,11 @@ import { BackgroundSounds } from './components/BackgroundSounds'
 import { SettingsDrawer } from './components/SettingsDrawer'
 import { CommandPalette } from './components/CommandPalette'
 import { NotificationCenter } from './components/NotificationCenter'
+import { AccountPanel } from './components/account/AccountPanel'
+import { MigrationDialog } from './components/account/MigrationDialog'
+import { useAuthSession } from './hooks/useAuthSession'
+import { isCloudSyncEnabled, startSync, stopSync } from './lib/cloud/sync'
+import { claimDeviceForUser, handleSignedOut } from './lib/cloud/accountScope'
 
 // Below-the-fold, chart-heavy panels are code-split so the timer and task
 // manager stay in the critical bundle. Fallbacks match each card's footprint
@@ -92,8 +97,10 @@ function Card({
  * statistics and analytics, goals, achievements, user preferences,
  * notifications, keyboard shortcuts, and background sounds.
  *
- * Follows a Local-First Architecture, ensuring core application features
- * operate independently without external backend dependencies.
+ * Follows an Offline-First architecture, prioritizing local data access
+ * and application functionality, while leveraging Supabase as the backend
+ * for data management, transfer, and synchronization across devices.
+ * Core features remain accessible locally, even without an internet connection.
  */
 
 function Dashboard() {
@@ -373,17 +380,46 @@ function Dashboard() {
       <CommandPalette />
       {/* Notification Center */}
       <NotificationCenter />
-      {/* PHASE 10: <AccountPanel /> */}
+      {/* Account Panel */}
+      <AccountPanel />
     </div>
   )
 }
 
 function AppShell() {
+  const { user } = useAuthSession()
   useIdleDetection()
-  // PHASE 10: restore useAuthSession + startSync/stopSync effect, <MigrationDialog />.
+
+  const previousUserIdRef = useRef<string | null>(null)
+
+  // Start/stop cloud sync based on auth state. App is fully usable as guest.
+  // The local store is account-scoped: when a different account signs in,
+  // `startSync` asks what to do with the data kept on the device (import or remove)
+  // before pulling, and a sign-out keeps or removes the device copy as the user chose.
+  useEffect(() => {
+    const nextUserId = user?.id ?? null
+    const previousUserId = previousUserIdRef.current
+    previousUserIdRef.current = nextUserId
+
+    if (nextUserId) {
+      if (isCloudSyncEnabled()) {
+        startSync(nextUserId).catch((e) => console.error('[sync] start failed', e))
+      } else {
+        claimDeviceForUser(nextUserId)
+      }
+      return
+    }
+
+    stopSync()
+    if (previousUserId) handleSignedOut(previousUserId, isCloudSyncEnabled())
+  }, [user?.id])
   return (
     <>
+      {/* Dashboard */}
       <Dashboard />
+      {/* Migration Dialog */}
+      <MigrationDialog />
+      {/* Sonner Toaster */}
       <Toaster richColors position="bottom-right" />
     </>
   )

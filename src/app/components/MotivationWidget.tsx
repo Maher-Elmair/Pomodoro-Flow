@@ -30,6 +30,7 @@ import { quotes } from '../data/quotes/en'
 import type { Quote } from '../data/quotes/types'
 import { resolveTextDir } from './quotes/quote-utils'
 import { resolveDirection, useQuotesStore } from '../store/useQuotesStore'
+import { dayKey, quoteOfTheDay } from '../domain/quotes/quotes.rules'
 
 // Max lines of the quote text in the card. Longer text ends with "…".
 const MAX_TEXT_LINES = 2
@@ -112,15 +113,6 @@ function cardAttribution(quote: Quote, showSource: boolean) {
     .join(' · ')
 }
 
-// Same quote for the whole day, so "Daily Motivation" is really daily
-function quoteOfTheDay(pool: Quote[]): Quote | undefined {
-  if (pool.length === 0) return undefined
-  const now = new Date()
-  const startOfYear = new Date(now.getFullYear(), 0, 0)
-  const dayOfYear = Math.floor((now.getTime() - startOfYear.getTime()) / 86_400_000)
-  return pool[dayOfYear % pool.length]
-}
-
 // Random quote that is different from the current one (when possible)
 function pickRandom(pool: Quote[], excludeId?: string): Quote | undefined {
   const candidates = pool.length > 1 ? pool.filter((q) => q.id !== excludeId) : pool
@@ -128,12 +120,13 @@ function pickRandom(pool: Quote[], excludeId?: string): Quote | undefined {
 }
 
 export function MotivationWidget() {
-  const { favoriteIds, hiddenIds, customQuotes, settings } = useQuotesStore(
+  const { favoriteIds, hiddenIds, customQuotes, settings, updateSettings } = useQuotesStore(
     useShallow((s) => ({
       favoriteIds: s.favoriteIds,
       hiddenIds: s.hiddenIds,
       customQuotes: s.customQuotes,
       settings: s.settings,
+      updateSettings: s.updateSettings,
     })),
   )
 
@@ -147,8 +140,26 @@ export function MotivationWidget() {
     return visible.length > 0 ? visible : source
   }, [settings.onlyCustom, customQuotes, allQuotes, hiddenIds])
 
-  const [currentId, setCurrentId] = useState<string | undefined>(() => quoteOfTheDay(basePool)?.id)
-  const [favoritesOnly, setFavoritesOnly] = useState(false)
+  // The shown quote and the favorites filter are part of the synced quote settings, so
+  // every device of the account shows the same card. A pick lasts for the day it was
+  // made; after that (or with no pick) everyone falls back to the same quote of the day.
+  const [today, setToday] = useState(dayKey)
+  const currentId = settings.currentDay === today ? settings.currentId : null
+  const favoritesOnly = settings.favoritesOnly
+  // Roll over to the next day's quote at midnight, and when the tab comes back after
+  // a long time (timers are throttled in background tabs)
+  useEffect(() => {
+    const sync = () => setToday(dayKey())
+    const now = new Date()
+    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime()
+    const timer = setTimeout(sync, nextMidnight - now.getTime() + 1000)
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', sync)
+    }
+  }, [today])
+
   const [dialogOpen, setDialogOpen] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -184,7 +195,7 @@ export function MotivationWidget() {
 
   // A pinned quote always wins over rotation
   const pinned = settings.pinnedId ? allQuotes.find((q) => q.id === settings.pinnedId) : undefined
-  const quote = pinned ?? pool.find((q) => q.id === currentId) ?? pool[0]
+  const quote = pinned ?? pool.find((q) => q.id === currentId) ?? quoteOfTheDay(pool)
 
   if (!quote) return null
 
@@ -194,12 +205,11 @@ export function MotivationWidget() {
 
   const pickNext = () => {
     const next = pickRandom(pool, quote.id)
-    if (next) setCurrentId(next.id)
+    if (next) updateSettings({ currentId: next.id, currentDay: today })
   }
 
   const selectQuote = (id: string) => {
-    setFavoritesOnly(false)
-    setCurrentId(id)
+    updateSettings({ favoritesOnly: false, currentId: id, currentDay: today })
   }
 
   const refresh = () => {
@@ -210,11 +220,11 @@ export function MotivationWidget() {
   const toggleFavoritesOnly = () => {
     playUiSound(QUOTE_CLICK_SOUND)
     const next = !onlyFavorites
-    setFavoritesOnly(next)
-    if (next) {
-      const pick = pickRandom(favoritePool, quote.id)
-      if (pick) setCurrentId(pick.id)
-    }
+    const pick = next ? pickRandom(favoritePool, quote.id) : undefined
+    updateSettings({
+      favoritesOnly: next,
+      ...(pick ? { currentId: pick.id, currentDay: today } : {}),
+    })
   }
 
   // From "Manage quotes" in the dialog: close the dialog, then open the panel

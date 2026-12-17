@@ -11,6 +11,7 @@ import { dateKey } from '../domain/stats/stats.rules'
 import { isSelectable } from '../domain/tasks/task.rules'
 import { capNotifications } from '../domain/notifications/notification.rules'
 import { getDeviceId } from '../lib/cloud/realtime'
+import { resetQuotesState } from '../store/useQuotesStore'
 
 export type RootState = TimerSlice &
   TasksSlice &
@@ -148,6 +149,9 @@ export function resetLocalState(): void {
   // Theme is a device preference, not account data — keep it to avoid a
   // light/dark flash when the device returns to guest mode.
   const theme = useRootStore.getState().settings.theme
+
+  // Custom quotes, favorites and quote settings belong to the account too
+  resetQuotesState()
 
   useRootStore.setState({
     tasks: [],
