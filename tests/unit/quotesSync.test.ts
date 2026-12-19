@@ -76,7 +76,7 @@ class MemoryStorage {
 const storage = new MemoryStorage()
 vi.stubGlobal('window', { localStorage: storage, addEventListener: () => {} })
 
-const { useQuotesStore, resetQuotesState } = await import('../../src/app/store/useQuotesStore')
+const { useQuotesStore, resetQuotesState } = await import('../../src/app/stores/useQuotesStore')
 const quotesSync = await import('../../src/app/lib/cloud/quotesSync')
 const { readQueue } = await import('../../src/app/lib/cloud/syncQueue')
 const { readSyncedQuoteIds } = await import('../../src/app/lib/cloud/syncedQuoteIds')

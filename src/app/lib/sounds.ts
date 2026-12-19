@@ -1,7 +1,7 @@
 // Lightweight WebAudio UI sound helper. No external assets.
 import { sessionEndSoundChoice } from '../domain/pomodoro/sessionEndSound.rules'
 import type { TimerMode } from '../domain/pomodoro/timer.types'
-import { useStore } from '../store/useStore'
+import { useStore } from '../stores/useStore'
 
 export type SoundName =
   | 'start'

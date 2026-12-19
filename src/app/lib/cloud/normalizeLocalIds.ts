@@ -1,5 +1,5 @@
 // One-time normalization so legacy local ids (notif-*, etc.) can sync to UUID columns.
-import { useStore } from '@/app/store/useStore'
+import { useStore } from '@/app/stores/useStore'
 import { isUuid, newUuid } from './tasksSync'
 import { readQueue, writeQueue, type SyncOp } from './syncQueue'
 

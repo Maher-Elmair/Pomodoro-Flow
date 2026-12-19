@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Input } from './ui/input'
-import { useStore } from '../store/useStore'
+import { useStore } from '../stores/useStore'
 import { playUiSound } from '../lib/sounds'
 
 /* -------------------------------------------------------------------------- */
@@ -408,7 +408,7 @@ function GoalRow({
                 {label}
               </p>
 
-              {/* Controls are grouped on the right: − [value] +  Save  ✕ */}
+              {/* Controls are grouped on the right: − [value] +  Save  x */}
               <div
                 className="flex h-full min-w-0 shrink-0 items-center gap-1.5"
                 onBlur={(e) => {

@@ -5,7 +5,9 @@ import { playUiSound } from '../../lib/sounds'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs'
 import { TAB_PADDING, TAB_TRIGGER_CLASS, TABS, useBucket } from './analytics-logic'
 import { HeatmapTab } from './heatmap/HeatmapTab'
-import { WeeklyTab, MonthlyTab, HistoryTab } from './index'
+import { WeeklyTab } from './WeeklyTab'
+import { MonthlyTab } from './MonthlyTab'
+import { HistoryTab } from './HistoryTab'
 
 const handleTabChange = () => playUiSound('tabSwitch')
 

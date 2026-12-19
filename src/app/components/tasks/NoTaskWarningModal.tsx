@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../ui/dialog'
-import { useStore } from '../../store/useStore'
+import { useStore } from '../../stores/useStore'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
 
 const TASKS_SECTION_ID = 'tasks-section'

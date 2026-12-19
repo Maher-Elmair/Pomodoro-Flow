@@ -9,7 +9,7 @@
  */
 import { useEffect } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
-import { useAuth, useAuthStore } from '@/app/store/auth/authStore'
+import { useAuth, useAuthStore } from '@/app/stores/auth/authStore'
 
 export interface AuthState {
   session: Session | null

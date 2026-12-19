@@ -99,9 +99,18 @@ function deadLetterKey(userId: string): string {
   return `${DEAD_LETTER_PREFIX}${userId}`
 }
 
+/** localStorage.getItem throws when storage access is blocked, so reads go through here. */
+function readStorage(storageKey: string): string | null {
+  try {
+    return window.localStorage.getItem(storageKey)
+  } catch {
+    return null
+  }
+}
+
 export function readDeadLetter(userId: string): SyncOp[] {
   if (typeof window === 'undefined') return []
-  return safeParse(window.localStorage.getItem(deadLetterKey(userId)))
+  return safeParse(readStorage(deadLetterKey(userId)))
 }
 
 function appendDeadLetter(userId: string, op: SyncOp, error: string): void {
@@ -111,7 +120,12 @@ function appendDeadLetter(userId: string, op: SyncOp, error: string): void {
   list.push(entry)
   const capped =
     list.length > MAX_DEAD_LETTER_OPS ? list.slice(list.length - MAX_DEAD_LETTER_OPS) : list
-  window.localStorage.setItem(deadLetterKey(userId), JSON.stringify(capped))
+  try {
+    window.localStorage.setItem(deadLetterKey(userId), JSON.stringify(capped))
+  } catch (e) {
+    // Same reasoning as writeQueue: losing a dead-letter record is better than throwing.
+    console.warn('[sync] could not persist the dead-letter list:', e)
+  }
 }
 
 export function deadLetterSize(userId: string): number {
@@ -175,7 +189,7 @@ function safeParse(raw: string | null): SyncOp[] {
 
 export function readQueue(userId: string): SyncOp[] {
   if (typeof window === 'undefined') return []
-  return safeParse(window.localStorage.getItem(key(userId)))
+  return safeParse(readStorage(key(userId)))
 }
 
 // Hard cap so a device that stays offline for days can't grow the queue
@@ -185,8 +199,15 @@ const MAX_QUEUE_OPS = 2000
 export function writeQueue(userId: string, ops: SyncOp[]): void {
   if (typeof window === 'undefined') return
   const capped = ops.length > MAX_QUEUE_OPS ? ops.slice(ops.length - MAX_QUEUE_OPS) : ops
-  if (capped.length === 0) window.localStorage.removeItem(key(userId))
-  else window.localStorage.setItem(key(userId), JSON.stringify(capped))
+  try {
+    if (capped.length === 0) window.localStorage.removeItem(key(userId))
+    else window.localStorage.setItem(key(userId), JSON.stringify(capped))
+  } catch (e) {
+    // Storage can be full or blocked (private mode, quota). The in-memory app state is
+    // unaffected and the next successful write persists the queue again, so a failure
+    // here must not break the mutation that triggered it.
+    console.warn('[sync] could not persist the sync queue:', e)
+  }
 }
 
 export function enqueue(userId: string, op: Omit<SyncOp, 'id' | 'retries'>): void {

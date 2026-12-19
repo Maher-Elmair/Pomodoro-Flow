@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { Coffee, Activity, Check, Clock } from 'lucide-react'
-import { useStore } from '../../store/useStore'
+import { useStore } from '../../stores/useStore'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
 import { CYCLE_LENGTH, MODE_COLORS, withAlpha } from './timer-constants'
 

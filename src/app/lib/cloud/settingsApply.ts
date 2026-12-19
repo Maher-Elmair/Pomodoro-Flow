@@ -12,7 +12,7 @@
 //     so identical echoes cause no re-render.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useStore } from '@/app/store/useStore'
+import { useStore } from '@/app/stores/useStore'
 import { isVolumeDragging } from '@/app/lib/volumeDrag'
 import { readQueue } from './syncQueue'
 import { remoteSettingsWin } from './settingsLww'

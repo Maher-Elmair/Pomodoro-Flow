@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 
-type Store = typeof import('@/app/store/useStore').useStore
+type Store = typeof import('@/app/stores/useStore').useStore
 let useStore: Store
 
 beforeAll(async () => {
@@ -38,7 +38,7 @@ beforeAll(async () => {
     },
   })
 
-  ;({ useStore } = await import('@/app/store/useStore'))
+  ;({ useStore } = await import('@/app/stores/useStore'))
 })
 
 const expiredPomodoro = (startedAt: string) => ({

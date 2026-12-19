@@ -37,7 +37,7 @@ import {
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
-import { type Task } from '../../store/useStore'
+import { type Task } from '../../stores/useStore'
 import { PRIORITY_STYLES, CATEGORY_META, truncateText } from './taskUi'
 import { CategoryIcon } from './CategoryLabel'
 

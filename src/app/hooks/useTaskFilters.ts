@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { Task } from '../store/useStore'
+import type { Task } from '../stores/useStore'
 import type { FilterType } from '../components/tasks/taskUi'
 
 export interface TaskCounts {

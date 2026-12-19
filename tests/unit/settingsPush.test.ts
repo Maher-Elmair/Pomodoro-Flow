@@ -1,27 +1,25 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const upserts: unknown[] = []
-const updates: unknown[] = []
+type RpcCall = { fn: string; args: Record<string, unknown> }
+const rpcCalls: RpcCall[] = []
+
+const USER = '00000000-0000-4000-8000-000000000001'
+const OTHER_USER = '00000000-0000-4000-8000-000000000002'
+
+let sessionUserId: string | null = USER
 
 vi.mock('@/integrations/supabase/client', () => {
-  const from = () => ({
-    select: () => ({
-      eq: () => ({ maybeSingle: async () => ({ data: { extra: {} }, error: null }) }),
+  const rpc = async (fn: string, args: Record<string, unknown>) => {
+    rpcCalls.push({ fn, args })
+    await new Promise((r) => setTimeout(r, 5))
+    return { error: null }
+  }
+  const auth = {
+    getSession: async () => ({
+      data: { session: sessionUserId ? { user: { id: sessionUserId } } : null },
     }),
-    upsert: async (row: unknown) => {
-      upserts.push(row)
-      await new Promise((r) => setTimeout(r, 5))
-      return { error: null }
-    },
-    update: (row: unknown) => ({
-      eq: async () => {
-        updates.push(row)
-        await new Promise((r) => setTimeout(r, 5))
-        return { error: null }
-      },
-    }),
-  })
-  return { supabase: { from } }
+  }
+  return { supabase: { rpc, auth } }
 })
 
 import { pushSettingsOp } from '@/app/lib/cloud/settingsSync'
@@ -39,19 +37,20 @@ const op = (payload: unknown): SyncOp =>
     retries: 0,
   }) as SyncOp
 
-const USER = '00000000-0000-4000-8000-000000000001'
+const columnsOf = (call: RpcCall) => call.args.p_columns as Record<string, unknown>
 
 describe('pushSettingsOp', () => {
   beforeEach(() => {
-    upserts.length = 0
-    updates.length = 0
+    rpcCalls.length = 0
+    sessionUserId = USER
   })
 
   it('pushes a settings op exactly once (no endless re-push loop)', async () => {
     await pushSettingsOp(USER, op({ settings: { ...DEFAULT_SETTINGS, theme: 'dark' } }))
     await new Promise((r) => setTimeout(r, 80))
-    expect(upserts).toHaveLength(1)
-    expect((upserts[0] as { theme: string }).theme).toBe('dark')
+    expect(rpcCalls).toHaveLength(1)
+    expect(rpcCalls[0].fn).toBe('push_user_settings')
+    expect(columnsOf(rpcCalls[0]).theme).toBe('dark')
   })
 
   it('a timer-only broadcast never drops a pending theme change', async () => {
@@ -60,6 +59,32 @@ describe('pushSettingsOp', () => {
     const third = pushSettingsOp(USER, op({ timerOnly: true, activeTimer: null }))
     await Promise.all([first, second, third])
     await new Promise((r) => setTimeout(r, 80))
-    expect((upserts.at(-1) as { theme: string }).theme).toBe('dark')
+    expect(columnsOf(rpcCalls.at(-1)!).theme).toBe('dark')
+  })
+
+  it('sends only the timer for a timer-only payload so other keys are never rewritten', async () => {
+    await pushSettingsOp(USER, op({ timerOnly: true, activeTimer: null }))
+    expect(rpcCalls).toHaveLength(1)
+    expect(rpcCalls[0].args).toEqual({ p_timer: null, p_set_timer: true })
+  })
+
+  it('does not touch the timer when the payload carries no timer snapshot', async () => {
+    await pushSettingsOp(USER, op({ settings: { ...DEFAULT_SETTINGS } }))
+    expect(rpcCalls[0].args.p_set_timer).toBe(false)
+    expect('p_timer' in rpcCalls[0].args).toBe(false)
+  })
+
+  it('never writes device-local playback state', async () => {
+    await pushSettingsOp(
+      USER,
+      op({ settings: { ...DEFAULT_SETTINGS, activeSounds: ['rain'] } as never }),
+    )
+    expect(JSON.stringify(rpcCalls[0].args)).not.toContain('activeSounds')
+  })
+
+  it('drops a queued payload that belongs to another account', async () => {
+    sessionUserId = OTHER_USER
+    await pushSettingsOp(USER, op({ settings: { ...DEFAULT_SETTINGS, theme: 'dark' } }))
+    expect(rpcCalls).toHaveLength(0)
   })
 })

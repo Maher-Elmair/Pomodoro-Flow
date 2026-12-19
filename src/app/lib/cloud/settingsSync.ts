@@ -5,6 +5,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { supabase } from '@/integrations/supabase/client'
+import type { Json } from '@/integrations/supabase/types'
 import type { Settings } from '@/app/domain/pomodoro/timer.types'
 import { DEFAULT_SETTINGS } from '@/app/domain/pomodoro/timer.types'
 import type { SyncOp } from './syncQueue'
@@ -96,29 +97,26 @@ export function pushSettingsOp(userId: string, op: SyncOp): Promise<void> {
   return drainInFlight
 }
 
+/**
+ * Writes settings through the push_user_settings RPC.
+ *
+ * The merge of the `extra` blob happens inside a single UPDATE statement on the server,
+ * so two devices writing at the same time cannot overwrite each other's keys (the previous
+ * read-modify-write cycle on the client lost updates). The server also drops a timer
+ * snapshot whose revision is older than the stored one.
+ */
 async function pushSettingsOpImpl(userId: string, p: SettingsPayload): Promise<void> {
-  const { data: existing } = await supabase
-    .from('user_settings')
-    .select('extra')
-    .eq('user_id', userId)
-    .maybeSingle()
-  const currentExtra = (existing?.extra ?? {}) as Record<string, unknown>
+  // The RPC resolves the row from the authenticated session, so userId is only used
+  // to make sure the queued payload still belongs to the signed-in account.
+  const { data: sessionData } = await supabase.auth.getSession()
+  if (sessionData.session && sessionData.session.user.id !== userId) return
 
   if (p.timerOnly) {
-    const nextExtra: Record<string, unknown> = { ...currentExtra }
-    if (p.activeTimer !== undefined) {
-      // Never let an older command (e.g. queued while this device was offline)
-      // overwrite a newer one from another device.
-      const serverRev = (currentExtra.activeTimer as { rev?: number } | null | undefined)?.rev ?? 0
-      const myRev = p.activeTimer?.rev ?? 0
-      if (p.activeTimer && serverRev > myRev) return
-      nextExtra.activeTimer = p.activeTimer
-    }
-    // upsert, not update: a brand-new account has no user_settings row yet and a
-    // plain UPDATE would silently match nothing, so the timer was never shared.
-    const { error } = await supabase
-      .from('user_settings')
-      .upsert({ user_id: userId, extra: nextExtra as unknown as never }, { onConflict: 'user_id' })
+    if (p.activeTimer === undefined) return
+    const { error } = await supabase.rpc('push_user_settings', {
+      p_timer: p.activeTimer as unknown as Json,
+      p_set_timer: true,
+    })
     if (error) throw error
     return
   }
@@ -126,8 +124,7 @@ async function pushSettingsOpImpl(userId: string, p: SettingsPayload): Promise<v
   const s = p.settings
   if (!s) return
 
-  const nextExtra: Record<string, unknown> = {
-    ...currentExtra,
+  const extra: Record<string, Json | undefined> = {
     uiSoundsEnabled: s.uiSoundsEnabled,
     hoverSoundsEnabled: s.hoverSoundsEnabled,
     requireTaskForSession: s.requireTaskForSession,
@@ -135,20 +132,16 @@ async function pushSettingsOpImpl(userId: string, p: SettingsPayload): Promise<v
     idleTimeoutMinutes: s.idleTimeoutMinutes,
     allowMultipleAmbientSounds: s.allowMultipleAmbientSounds,
     dailyGoal: p.dailyGoal ?? s.dailyGoal,
-    shortcuts: s.shortcuts,
+    shortcuts: s.shortcuts as unknown as Json,
   }
-  if (p.weeklyGoal !== undefined) nextExtra.weeklyGoal = p.weeklyGoal
-  if (p.monthlyGoal !== undefined) nextExtra.monthlyGoal = p.monthlyGoal
-  if (p.soundVolume !== undefined) nextExtra.soundVolume = p.soundVolume
-  if (p.userName !== undefined) nextExtra.userName = p.userName
-  if (p.activeTimer !== undefined) nextExtra.activeTimer = p.activeTimer
-  if (p.settingsUpdatedAt !== undefined) nextExtra.settingsUpdatedAt = p.settingsUpdatedAt
-  if (p.settingsUpdatedBy !== undefined) nextExtra.settingsUpdatedBy = p.settingsUpdatedBy
-  // Playback is device-local — never persist which loops are currently on.
-  delete nextExtra.activeSounds
+  if (p.weeklyGoal !== undefined) extra.weeklyGoal = p.weeklyGoal
+  if (p.monthlyGoal !== undefined) extra.monthlyGoal = p.monthlyGoal
+  if (p.soundVolume !== undefined) extra.soundVolume = p.soundVolume
+  if (p.userName !== undefined) extra.userName = p.userName
+  if (p.settingsUpdatedAt !== undefined) extra.settingsUpdatedAt = p.settingsUpdatedAt
+  if (p.settingsUpdatedBy !== undefined) extra.settingsUpdatedBy = p.settingsUpdatedBy
 
-  const row = {
-    user_id: userId,
+  const columns: Record<string, Json> = {
     theme: s.theme,
     notifications_enabled: s.notificationsEnabled,
     sound_enabled: s.soundEnabled,
@@ -157,9 +150,21 @@ async function pushSettingsOpImpl(userId: string, p: SettingsPayload): Promise<v
     long_break_duration_minutes: s.longBreakDuration,
     auto_start_breaks: s.autoStartBreaks,
     auto_start_pomodoros: s.autoStartSessions,
-    extra: nextExtra as unknown as never,
   }
-  const { error } = await supabase.from('user_settings').upsert(row, { onConflict: 'user_id' })
+
+  const args: {
+    p_columns: Json
+    p_extra: Json
+    p_timer?: Json
+    p_set_timer: boolean
+  } = {
+    p_columns: columns,
+    p_extra: extra,
+    p_set_timer: p.activeTimer !== undefined,
+  }
+  if (p.activeTimer !== undefined) args.p_timer = p.activeTimer as unknown as Json
+
+  const { error } = await supabase.rpc('push_user_settings', args)
   if (error) throw error
 }
 

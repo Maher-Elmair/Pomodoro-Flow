@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useStore } from '../store/useStore'
+import { useStore } from '../stores/useStore'
 import { todayStats } from '../domain/stats/stats.rules'
 import { useCalendarDate } from './useCalendarDate'
 

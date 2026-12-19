@@ -3,7 +3,7 @@ import type { CompletionModal } from '../../domain/pomodoro/timer.types'
 import { playSound } from '../../services/sound.service'
 import type { RootState } from '../rootStore'
 import { enqueueOp } from '../../lib/cloud/sync'
-import { getDeviceId } from '../../lib/cloud/realtime'
+import { getDeviceId } from '../../lib/deviceId'
 
 let volumeSyncTimer: ReturnType<typeof setTimeout> | null = null
 

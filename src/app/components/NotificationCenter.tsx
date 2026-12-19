@@ -20,7 +20,7 @@ import { Button } from './ui/button'
 import { Badge } from './ui/badge'
 import { ScrollArea } from './ui/scroll-area'
 import { enqueueOp } from '../lib/cloud/sync'
-import { useStore, type NotificationItem } from '../store/useStore'
+import { useStore, type NotificationItem } from '../stores/useStore'
 import { resolveShortcuts } from '../domain/shortcuts/shortcuts'
 import {
   Bell,

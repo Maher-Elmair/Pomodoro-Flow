@@ -1,4 +1,4 @@
-import type { TaskCategory } from '../../store/useStore'
+import type { TaskCategory } from '../../stores/useStore'
 import { CATEGORY_META } from './taskUi'
 
 /** One icon + one colour per category, so categories are told apart at a glance. */

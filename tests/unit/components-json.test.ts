@@ -49,6 +49,6 @@ describe('components.json — shadcn aliases match src layout', () => {
     expect(existsSync(componentsDir) && statSync(componentsDir).isDirectory()).toBe(true)
 
     expect(pathExists(path.join(aliasToFs(aliases.hooks), 'useAuthSession.ts'))).toBe(true)
-    expect(pathExists(path.join(aliasToFs(aliases.lib), 'error-page.ts'))).toBe(true)
+    expect(pathExists(path.join(aliasToFs(aliases.lib), 'error-reporting.ts'))).toBe(true)
   })
 })

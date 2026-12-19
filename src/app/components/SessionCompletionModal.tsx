@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from './ui/dialog'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip'
 import { Button } from './ui/button'
-import { useStore } from '../store/useStore'
+import { useStore } from '../stores/useStore'
 import { motion, useReducedMotion } from 'motion/react'
 import { CheckCircle2, Coffee, Play, Trophy, X } from 'lucide-react'
 

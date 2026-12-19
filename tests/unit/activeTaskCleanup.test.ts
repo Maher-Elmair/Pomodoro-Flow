@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import type { Task } from '@/app/domain/tasks/task.types'
 
-let useStore: typeof import('@/app/store/useStore').useStore
+let useStore: typeof import('@/app/stores/useStore').useStore
 
 beforeAll(async () => {
   const mem = new Map<string, string>()
@@ -38,7 +38,7 @@ beforeAll(async () => {
     },
   })
 
-  ;({ useStore } = await import('@/app/store/useStore'))
+  ;({ useStore } = await import('@/app/stores/useStore'))
 })
 
 const task = (id: string, status: Task['status']): Task =>

@@ -50,7 +50,7 @@ vi.mock('../../src/app/stores/rootStore', () => ({
   },
 }))
 
-vi.mock('../../src/app/store/useQuotesStore', () => ({
+vi.mock('../../src/app/stores/useQuotesStore', () => ({
   selectQuotesData: (s: unknown) => s,
   useQuotesStore: {
     getState: () => mockQuotes,

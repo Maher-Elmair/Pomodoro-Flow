@@ -121,7 +121,7 @@ export const useAuthStore = create<AuthStore>()(
         set({ session: null, user: null, error: null, loading: false }, false, 'auth/signOut')
       },
     }),
-    { name: 'auth-store', enabled: import.meta.env.DEV },
+    { name: 'auth-store', enabled: process.env.NODE_ENV !== 'production' },
   ),
 )
 

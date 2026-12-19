@@ -27,7 +27,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { resetLocalState, useRootStore } from '@/app/stores/rootStore'
-import { selectQuotesData, useQuotesStore } from '@/app/store/useQuotesStore'
+import { selectQuotesData, useQuotesStore } from '@/app/stores/useQuotesStore'
 import { rekeyQuotesData } from '@/app/domain/quotes/quotes.rules'
 import { canClaimDevice, decideLocalScope, decideSignedOut } from './accountScope.rules'
 import { rekeyLocalRows, sessionCreatePayload } from './rekey.rules'

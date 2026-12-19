@@ -13,7 +13,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
-import { useStore } from '../store/useStore'
+import { useStore } from '../stores/useStore'
 import {
   CommandDialog,
   CommandEmpty,

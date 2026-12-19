@@ -1,5 +1,5 @@
 import { Toaster as Sonner, ToasterProps } from 'sonner'
-import { useStore } from '../../store/useStore'
+import { useStore } from '../../stores/useStore'
 
 const Toaster = ({ ...props }: ToasterProps) => {
   // The app owns the theme (settings.theme); there is no next-themes provider.

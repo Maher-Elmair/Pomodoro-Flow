@@ -13,7 +13,7 @@
 // `MigrationDialog` → `setMigrationHandler` → `prepareLocalScopeForUser`.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useStore } from '@/app/store/useStore'
+import { useStore } from '@/app/stores/useStore'
 import { isUuid, newUuid, pullTasks, pushTaskOp } from './tasksSync'
 import { mergePulledTasks, type SyncTask } from './taskMerge.rules'
 import { addSyncedTaskId, readSyncedTaskIds, writeSyncedTaskIds } from './syncedTaskIds'
@@ -39,13 +39,8 @@ import { isValidUserId } from './schemas'
 import { dedupeHistory, todayIso } from '@/app/domain/stats/stats.rules'
 import { durationsFor } from '@/app/domain/pomodoro/timer.rules'
 
-import {
-  startRealtime,
-  stopRealtime,
-  markLocalEcho,
-  getDeviceId,
-  markTimerSnapshotSeen,
-} from './realtime'
+import { startRealtime, stopRealtime, markLocalEcho, markTimerSnapshotSeen } from './realtime'
+import { getDeviceId } from '../deviceId'
 import { startHealthMonitor, getSupabaseHealth, subscribeSupabaseHealth } from './supabaseHealth'
 import { getLastUserId, prepareLocalScopeForUser, rememberUserId } from './accountScope'
 import { decideQueueOwner } from './accountScope.rules'
@@ -442,7 +437,7 @@ function normalizeLocalTaskIds() {
 }
 
 async function pullAndMerge(userId: string) {
-  const serverTasks = await pullTasks(userId)
+  const { tasks: serverTasks, rejectedIds } = await pullTasks(userId)
   const local = useStore.getState().tasks as SyncTask[]
   const syncedIds = readSyncedTaskIds(userId)
 
@@ -457,6 +452,7 @@ async function pullAndMerge(userId: string) {
   } = mergePulledTasks(serverTasks, local, syncedIds, {
     deletedIds: new Set(queued.filter((o) => o.type === 'delete').map((o) => o.entityId)),
     changedIds: new Set(queued.filter((o) => o.type !== 'delete').map((o) => o.entityId)),
+    rejectedIds: new Set(rejectedIds),
   })
 
   // Tasks present locally but never synced: keep + enqueue create (they were

@@ -41,8 +41,14 @@ export interface PendingTaskOps {
   deletedIds: ReadonlySet<string>
   /** Rows with a queued create/update: that op already carries the local change. */
   changedIds: ReadonlySet<string>
+  /**
+   * Server rows that failed schema validation. They are present remotely, so a local copy
+   * must be kept untouched: it is neither a remote deletion nor a never-synced create.
+   */
+  rejectedIds?: ReadonlySet<string>
 }
 
+const NO_REJECTED: ReadonlySet<string> = new Set()
 const NO_PENDING: PendingTaskOps = { deletedIds: new Set(), changedIds: new Set() }
 
 /** Parse an ISO timestamp to epoch ms, or null when missing/invalid. */
@@ -65,8 +71,9 @@ export function mergePulledTasks(
 
   // Absent locally? no. Present locally, absent on the server, and known to
   // have been synced before ⇒ another device deleted it.
+  const rejected = pending.rejectedIds ?? NO_REJECTED
   const remoteDeletedIds = localTasks
-    .filter((t) => !serverById.has(t.id) && syncedIds.has(t.id))
+    .filter((t) => !serverById.has(t.id) && !rejected.has(t.id) && syncedIds.has(t.id))
     .map((t) => t.id)
   const removed = new Set(remoteDeletedIds)
 
@@ -79,7 +86,7 @@ export function mergePulledTasks(
   // Never treat a remote deletion as a create.
   const toCreate: LocalTaskCreate[] = []
   localTasks.forEach((t, position) => {
-    if (removed.has(t.id) || serverById.has(t.id)) return
+    if (removed.has(t.id) || serverById.has(t.id) || rejected.has(t.id)) return
     toCreate.push({ task: t, position })
   })
 

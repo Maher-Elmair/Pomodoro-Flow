@@ -29,7 +29,7 @@ import { playUiSound } from '../lib/sounds'
 import { quotes } from '../data/quotes/en'
 import type { Quote } from '../data/quotes/types'
 import { resolveTextDir } from './quotes/quote-utils'
-import { resolveDirection, useQuotesStore } from '../store/useQuotesStore'
+import { resolveDirection, useQuotesStore } from '../stores/useQuotesStore'
 import { dayKey, quoteOfTheDay } from '../domain/quotes/quotes.rules'
 
 // Max lines of the quote text in the card. Longer text ends with "…".

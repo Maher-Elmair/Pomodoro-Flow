@@ -13,7 +13,5 @@ export function resolveTextDir(dir: 'auto' | 'ltr' | 'rtl', text: string): 'ltr'
 
 // "open" is the mark before the quote, "close" the one after it
 export function quoteMarks(dir: 'ltr' | 'rtl') {
-  return dir === 'rtl' && SWAP_MARKS_IN_RTL
-    ? { open: '”', close: '“' }
-    : { open: '“', close: '”' }
+  return dir === 'rtl' && SWAP_MARKS_IN_RTL ? { open: '”', close: '“' } : { open: '“', close: '”' }
 }

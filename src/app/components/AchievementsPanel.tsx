@@ -32,7 +32,7 @@ import {
   Calendar,
   Shield,
 } from 'lucide-react'
-import { useStore } from '../store/useStore'
+import { useStore } from '../stores/useStore'
 import { ScrollArea } from './ui/scroll-area'
 import { playUiSound } from '../lib/sounds'
 import { useStreak } from '../hooks/useStreak'

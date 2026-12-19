@@ -1,5 +1,5 @@
-import { useStore } from '../store/useStore'
-import { getDeviceId } from './cloud/realtime'
+import { useStore } from '../stores/useStore'
+import { getDeviceId } from './deviceId'
 import type { RootState } from '../stores/rootStore'
 
 /** True when a running (or just-reloaded in-progress) session has reached 00:00. */

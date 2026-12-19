@@ -8,7 +8,7 @@ import { Label } from '../ui/label'
 import { Switch } from '../ui/switch'
 import { QUOTE_CLICK_SOUND } from './quote-config'
 import { playUiSound } from '../../lib/sounds'
-import { MAX_CUSTOM_QUOTES, useQuotesStore } from '../../store/useQuotesStore'
+import { MAX_CUSTOM_QUOTES, useQuotesStore } from '../../stores/useQuotesStore'
 
 type SettingRowProps = {
   id: string

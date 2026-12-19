@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { useStore } from '../../store/useStore'
+import { useStore } from '../../stores/useStore'
 import {
   buildWeekData,
   CHART,

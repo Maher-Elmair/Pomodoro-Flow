@@ -5,7 +5,7 @@ import { broadcastTimer } from '../../stores/slices/timerSlice'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
 import { Button } from '../ui/button'
 import { playUiSound } from '../../lib/sounds'
-import { useStore } from '../../store/useStore'
+import { useStore } from '../../stores/useStore'
 import { truncateText } from './taskUi'
 
 const TITLE_MAX = 40

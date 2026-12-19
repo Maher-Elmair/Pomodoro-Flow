@@ -25,7 +25,7 @@ import { Input } from '../ui/input'
 import { ScrollArea } from '../ui/scroll-area'
 import { Separator } from '../ui/separator'
 import { Switch } from '../ui/switch'
-import { useStore } from '../../store/useStore'
+import { useStore } from '../../stores/useStore'
 import { useAuthSession } from '../../hooks/useAuthSession'
 import { useSyncStatus } from '../../hooks/useSyncStatus'
 import { useSupabaseHealth } from '../../hooks/useSupabaseHealth'
@@ -184,6 +184,19 @@ function playTone(from: number, to: number) {
 }
 
 /** Plays a rising tone when a panel opens and a falling one when it closes. */
+/**
+ * Accepts only https URLs. The avatar address comes from the identity provider's profile
+ * data, so anything else (javascript:, data:, plain http) is ignored rather than rendered.
+ */
+function toHttpsUrl(value: string | null): string | null {
+  if (!value) return null
+  try {
+    return new URL(value).protocol === 'https:' ? value : null
+  } catch {
+    return null
+  }
+}
+
 export function usePanelSound(open: boolean) {
   const wasOpen = useRef(open)
   useEffect(() => {
@@ -355,7 +368,7 @@ export function AccountPanel() {
   // display_name is the name the user chose; it wins over the provider's name.
   const meta = user?.user_metadata
   const metaName = (meta?.display_name || meta?.full_name || meta?.name) as string | undefined
-  const avatarUrl = (meta?.avatar_url || meta?.picture || null) as string | null
+  const avatarUrl = toHttpsUrl((meta?.avatar_url || meta?.picture || null) as string | null)
   const provider = (user?.app_metadata?.provider as string | undefined) ?? 'email'
   const providerLabel = provider.charAt(0).toUpperCase() + provider.slice(1)
 

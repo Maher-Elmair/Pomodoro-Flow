@@ -149,30 +149,57 @@ export const dbQuoteSettingsRowSchema = z.object({
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 
+export interface ParsedRows<T> {
+  /** Rows that passed validation. */
+  valid: T[]
+  /**
+   * Ids of rows that failed validation. A row that is present on the server but
+   * invalid must never be mistaken for a row that was deleted, so callers that
+   * reconcile deletions need these ids.
+   */
+  rejectedIds: string[]
+  /** Number of rows that failed validation, including ones without a readable id. */
+  rejectedCount: number
+}
+
 /**
- * Validate a list of rows. Invalid rows are dropped (with a single grouped
- * warning) so one corrupt record cannot take down the whole sync pass.
+ * Validate a list of rows. Invalid rows are excluded from `valid` (with a single
+ * grouped warning) so one corrupt record cannot take down the whole sync pass, and
+ * their ids are reported in `rejectedIds`.
  */
+export function parseRowsDetailed<T extends z.ZodTypeAny>(
+  schema: T,
+  rows: unknown[],
+  label: string,
+): ParsedRows<z.infer<T>> {
+  const valid: z.infer<T>[] = []
+  const rejectedIds: string[] = []
+  let rejectedCount = 0
+  let firstError: string | undefined
+  for (const row of rows) {
+    const res = schema.safeParse(row)
+    if (res.success) {
+      valid.push(res.data)
+      continue
+    }
+    rejectedCount += 1
+    firstError ??= res.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')
+    const id = (row as { id?: unknown } | null)?.id
+    if (typeof id === 'string') rejectedIds.push(id)
+  }
+  if (rejectedCount > 0) {
+    console.warn(`[sync] dropped ${rejectedCount} invalid ${label} row(s): ${firstError}`)
+  }
+  return { valid, rejectedIds, rejectedCount }
+}
+
+/** Validate a list of rows, dropping invalid ones. See parseRowsDetailed. */
 export function parseRows<T extends z.ZodTypeAny>(
   schema: T,
   rows: unknown[],
   label: string,
 ): z.infer<T>[] {
-  const out: z.infer<T>[] = []
-  let dropped = 0
-  let firstError: string | undefined
-  for (const row of rows) {
-    const res = schema.safeParse(row)
-    if (res.success) out.push(res.data)
-    else {
-      dropped += 1
-      firstError ??= res.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')
-    }
-  }
-  if (dropped > 0) {
-    console.warn(`[sync] dropped ${dropped} invalid ${label} row(s): ${firstError}`)
-  }
-  return out
+  return parseRowsDetailed(schema, rows, label).valid
 }
 
 /** Validate a single optional row; returns null when absent or invalid. */

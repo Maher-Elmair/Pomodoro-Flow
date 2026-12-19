@@ -38,7 +38,7 @@ import {
   resolveDirection,
   useQuotesStore,
   type NewCustomQuote,
-} from '../../store/useQuotesStore'
+} from '../../stores/useQuotesStore'
 import { quoteMarks, resolveTextDir } from './quote-utils'
 
 // How long the copy button shows the check icon (ms)

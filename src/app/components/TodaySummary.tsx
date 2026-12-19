@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Clock, Target, Flame, Timer } from 'lucide-react'
-import { useStore } from '../store/useStore'
+import { useStore } from '../stores/useStore'
 import { motion, useReducedMotion } from 'motion/react'
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/

@@ -6,17 +6,10 @@
 
 import { supabase } from '@/integrations/supabase/client'
 import type { Database } from '@/integrations/supabase/types'
-import type { Task, TaskPriority, TaskStatus } from '@/app/store/useStore'
+import type { Task, TaskPriority, TaskStatus } from '@/app/stores/useStore'
 import { isTaskCategory } from '../../domain/tasks/task.types'
 import type { SyncOp } from './syncQueue'
-import { dbTaskRowSchema, parseRows } from './schemas'
-
-/** Parse a timestamp to epoch ms; unparsable values sort oldest. */
-function msOf(v: string | null | undefined): number {
-  if (!v) return 0
-  const t = Date.parse(v)
-  return Number.isNaN(t) ? 0 : t
-}
+import { dbTaskRowSchema, parseRowsDetailed } from './schemas'
 
 type TaskUpdate = Database['public']['Tables']['tasks']['Update']
 
@@ -138,7 +131,13 @@ export function taskToUpdate(
 
 // ── Pull (server → local) ────────────────────────────────────────────────────
 
-export async function pullTasks(userId: string): Promise<(Task & { updatedAt: string })[]> {
+export interface PulledTasks {
+  tasks: (Task & { updatedAt: string })[]
+  /** Server rows that failed validation. They exist remotely and must not be treated as deleted. */
+  rejectedIds: string[]
+}
+
+export async function pullTasks(userId: string): Promise<PulledTasks> {
   const PAGE = 1000
   const all: unknown[] = []
   let from = 0
@@ -156,7 +155,7 @@ export async function pullTasks(userId: string): Promise<(Task & { updatedAt: st
     if (batch.length < PAGE) break
     from += PAGE
   }
-  const rows = parseRows(dbTaskRowSchema, all, 'task')
+  const { valid: rows, rejectedIds } = parseRowsDetailed(dbTaskRowSchema, all, 'task')
   rows.sort((a, b) => {
     const ra = a as unknown as DbTaskRow
     const rb = b as unknown as DbTaskRow
@@ -165,7 +164,7 @@ export async function pullTasks(userId: string): Promise<(Task & { updatedAt: st
     if (pa !== pb) return pa - pb
     return String(ra.id).localeCompare(String(rb.id))
   })
-  return rows.map((row) => rowToTask(row as unknown as DbTaskRow))
+  return { tasks: rows.map((row) => rowToTask(row as unknown as DbTaskRow)), rejectedIds }
 }
 
 // ── Push (apply a single queued op) ──────────────────────────────────────────
@@ -194,29 +193,19 @@ export async function pushTaskOp(userId: string, op: SyncOp): Promise<void> {
     return
   }
 
-  // update — apply LWW: only overwrite if our clientUpdatedAt >= server updated_at
+  // Update with last-write-wins. The comparison is part of the UPDATE statement itself
+  // (`updated_at <= clientUpdatedAt`), so the check and the write are one atomic step.
+  // A separate read followed by a write could overwrite a newer change that another device
+  // committed in between. When the server row is newer, zero rows match and the op is a
+  // no-op, which is the intended LWW outcome.
   const updates = taskToUpdate((op.payload ?? {}) as Partial<Task> & { updatedAt?: string })
   updates.updated_at = op.clientUpdatedAt
-
-  const { data: existing, error: readErr } = await supabase
-    .from('tasks')
-    .select('updated_at')
-    .eq('id', op.entityId)
-    .eq('user_id', userId)
-    .maybeSingle()
-  if (readErr) throw readErr
-
-  // Compare as epoch ms — string comparison breaks across timestamp formats
-  // ('...+00:00' from Postgres vs '...Z' from toISOString()).
-  if (existing && msOf(existing.updated_at) > msOf(op.clientUpdatedAt)) {
-    // Server is newer — drop this op silently (LWW).
-    return
-  }
 
   const { error } = await supabase
     .from('tasks')
     .update(updates)
     .eq('id', op.entityId)
     .eq('user_id', userId)
+    .lte('updated_at', op.clientUpdatedAt)
   if (error) throw error
 }

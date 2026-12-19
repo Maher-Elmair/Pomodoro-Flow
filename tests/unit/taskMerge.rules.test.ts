@@ -221,3 +221,27 @@ describe('mergePulledTasks — edits made while no account was signed in', () =>
     expect(plan.remoteDeletedIds).toEqual([])
   })
 })
+
+describe('mergePulledTasks — rows rejected by validation', () => {
+  const none = { deletedIds: new Set<string>(), changedIds: new Set<string>() }
+
+  it('keeps a previously synced local task whose server row failed validation', () => {
+    const local = task(T1)
+    const plan = mergePulledTasks([], [local], ids(T1), {
+      ...none,
+      rejectedIds: new Set([T1]),
+    })
+    expect(plan.remoteDeletedIds).toEqual([])
+    expect(plan.tasks.map((t) => t.id)).toEqual([T1])
+  })
+
+  it('does not re-create a rejected row, which would overwrite the server copy', () => {
+    const plan = mergePulledTasks([], [task(T1)], ids(), { ...none, rejectedIds: new Set([T1]) })
+    expect(plan.toCreate).toEqual([])
+  })
+
+  it('still treats a missing, valid, previously synced row as a remote deletion', () => {
+    const plan = mergePulledTasks([], [task(T1)], ids(T1), { ...none, rejectedIds: new Set([T2]) })
+    expect(plan.remoteDeletedIds).toEqual([T1])
+  })
+})

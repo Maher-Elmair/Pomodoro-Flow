@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEven
 import { createPortal } from 'react-dom'
 import { useShallow } from 'zustand/react/shallow'
 import { ListOrdered } from 'lucide-react'
-import { useStore } from '../../store/useStore'
+import { useStore } from '../../stores/useStore'
 import { motion } from 'motion/react'
 
 const PRIORITY_DOT: Record<string, string> = {

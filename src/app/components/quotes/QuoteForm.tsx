@@ -12,7 +12,7 @@ import {
   MAX_SOURCE_LENGTH,
   type NewCustomQuote,
   type QuoteErrorReason,
-} from '../../store/useQuotesStore'
+} from '../../stores/useQuotesStore'
 
 type QuoteFormProps = {
   // 'dialog': full layout with title, back arrow and footer bar (used inside the big dialog)

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { dateKey } from '../../domain/stats/stats.rules'
-import { useStore } from '../../store/useStore'
+import { useStore } from '../../stores/useStore'
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Types

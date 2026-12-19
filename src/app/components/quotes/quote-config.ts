@@ -1,5 +1,5 @@
 import type { QuoteTag } from '../../data/quotes/types'
-import { MAX_CUSTOM_QUOTES, type QuoteErrorReason } from '../../store/useQuotesStore'
+import { MAX_CUSTOM_QUOTES, type QuoteErrorReason } from '../../stores/useQuotesStore'
 
 // Sound played when pressing quote buttons (expand, favorites, refresh and every
 // action inside the expanded dialog and the quotes panel, including close and the switches).

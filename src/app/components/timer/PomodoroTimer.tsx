@@ -5,7 +5,7 @@ import { motion } from 'motion/react'
 import { Button } from '../ui/button'
 import { Tip } from '../ui/tip'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
-import { useStore } from '../../store/useStore'
+import { useStore } from '../../stores/useStore'
 import { useRemaining } from '../../hooks/useRemaining'
 import { useStreak } from '../../hooks/useStreak'
 import { useTodayStats } from '../../hooks/useTodayStats'
@@ -75,7 +75,10 @@ function RingProgress({
     let frame = 0
     const tick = () => {
       const remaining = Math.max(0, (endsAt - Date.now()) / 1000)
-      setLive(Math.min(1, remaining / Math.max(1, totalTime)))
+      // Quantised to 0.1% of the ring (well under one pixel). React bails out when the
+      // value is unchanged, so a long session re-renders about once per second instead of
+      // on every animation frame.
+      setLive(Math.round(Math.min(1, remaining / Math.max(1, totalTime)) * 1000) / 1000)
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)

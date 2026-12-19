@@ -16,7 +16,7 @@ vi.mock('../../src/app/lib/cloud/tasksSync', () => ({
 
 let mockNotifications: { id: string; title: string }[] = []
 
-vi.mock('../../src/app/store/useStore', () => ({
+vi.mock('../../src/app/stores/useStore', () => ({
   useStore: {
     getState: () => ({ notifications: mockNotifications }),
     setState: (patch: { notifications?: typeof mockNotifications }) => {

@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { Plus } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
-import { useStore, type Task } from '../../store/useStore'
+import { useStore, type Task } from '../../stores/useStore'
 import { Tip } from '../ui/tip'
 import { playUiSound } from '../../lib/sounds'
 import { AddTaskForm } from './AddTaskForm'
@@ -30,7 +30,7 @@ function useRenderCounter(label: string, details: string) {
   // No dependency array on purpose: runs after every commit. The ref is only
   // read and written inside the effect, never during render.
   useEffect(() => {
-    if (!import.meta.env.DEV) return
+    if (process.env.NODE_ENV === 'production') return
     count.current += 1
     console.debug(`[perf] ${label} render #${count.current} (${details})`)
   })

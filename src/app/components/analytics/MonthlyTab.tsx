@@ -8,7 +8,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { useStore } from '../../store/useStore'
+import { useStore } from '../../stores/useStore'
 import {
   buildMonthlyData,
   CHART,

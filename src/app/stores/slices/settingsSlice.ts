@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS } from '../../domain/pomodoro/timer.types'
 import { durationsFor } from '../../domain/pomodoro/timer.rules'
 import type { RootState } from '../rootStore'
 import { enqueueOp } from '../../lib/cloud/sync'
-import { getDeviceId } from '../../lib/cloud/realtime'
+import { getDeviceId } from '../../lib/deviceId'
 
 export interface SettingsSlice {
   settings: Settings

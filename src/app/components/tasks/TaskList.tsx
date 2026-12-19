@@ -20,7 +20,7 @@ import { motion } from 'motion/react'
 import { ScrollArea } from '../ui/scroll-area'
 import { playUiSound } from '../../lib/sounds'
 import { TaskItem } from './TaskItem'
-import type { Task } from '../../store/useStore'
+import type { Task } from '../../stores/useStore'
 import type { FilterType } from './taskUi'
 
 interface TaskListProps {

@@ -26,7 +26,7 @@ vi.stubGlobal('window', { localStorage: storage, addEventListener: () => {} })
 vi.stubGlobal('localStorage', storage)
 
 const { useQuotesStore, resetQuotesState, MAX_CUSTOM_QUOTES } =
-  await import('../../src/app/store/useQuotesStore')
+  await import('../../src/app/stores/useQuotesStore')
 
 const SAVED = 'focusflow-quotes'
 const opsOf = (entity: string, type?: string) =>

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useShallow } from 'zustand/react/shallow'
 import { Timer, Flag, Target } from 'lucide-react'
 import { Badge } from '../ui/badge'
-import { useStore } from '../../store/useStore'
+import { useStore } from '../../stores/useStore'
 import { motion, AnimatePresence } from 'motion/react'
 
 const PRIORITY_COLORS = {

@@ -9,7 +9,7 @@ import { ScrollArea } from '../ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '../ui/sheet'
 import { broadcastTimer } from '../../stores/slices/timerSlice'
-import { useStore, type Task, type TaskPriority, type TaskCategory } from '../../store/useStore'
+import { useStore, type Task, type TaskPriority, type TaskCategory } from '../../stores/useStore'
 import { CategoryLabel } from './CategoryLabel'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
 import {

@@ -8,7 +8,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { Keyboard, Play, RotateCcw, Plus, Maximize2, Repeat, Command } from 'lucide-react'
-import { useStore } from '../store/useStore'
+import { useStore } from '../stores/useStore'
 import { labelForCode, resolveShortcuts } from '../domain/shortcuts/shortcuts'
 import { playUiSound } from '../lib/sounds'
 

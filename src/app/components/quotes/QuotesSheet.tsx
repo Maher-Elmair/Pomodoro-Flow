@@ -26,7 +26,7 @@ import {
 import { playUiSound } from '../../lib/sounds'
 import { quotes as builtInQuotes } from '../../data/quotes/en'
 import type { Quote } from '../../data/quotes/types'
-import { MAX_CUSTOM_QUOTES, useQuotesStore, type NewCustomQuote } from '../../store/useQuotesStore'
+import { MAX_CUSTOM_QUOTES, useQuotesStore, type NewCustomQuote } from '../../stores/useQuotesStore'
 
 type Filter = 'all' | 'mine' | 'builtin' | 'favorites' | 'hidden'
 

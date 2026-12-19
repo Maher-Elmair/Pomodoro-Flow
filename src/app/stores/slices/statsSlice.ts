@@ -2,7 +2,7 @@ import type { StateCreator } from 'zustand'
 import type { DailyStats, SessionHistoryItem } from '../../domain/stats/stats.types'
 import type { RootState } from '../rootStore'
 import { enqueueOp } from '../../lib/cloud/sync'
-import { getDeviceId } from '../../lib/cloud/realtime'
+import { getDeviceId } from '../../lib/deviceId'
 
 export interface StatsSlice {
   dailyHistory: DailyStats[]

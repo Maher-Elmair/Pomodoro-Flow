@@ -33,7 +33,7 @@ import {
 } from 'lucide-react'
 import { ScrollArea } from './ui/scroll-area'
 import { Slider } from './ui/slider'
-import { useStore } from '../store/useStore'
+import { useStore } from '../stores/useStore'
 import { motion } from 'motion/react'
 import { playUiSound, playVolumeTick } from '../lib/sounds'
 import { createSoundInstance, type SoundInstance } from '../lib/ambient'

@@ -10,8 +10,8 @@ import { createTimerSlice, type TimerSlice } from './slices/timerSlice'
 import { dateKey } from '../domain/stats/stats.rules'
 import { isSelectable } from '../domain/tasks/task.rules'
 import { capNotifications } from '../domain/notifications/notification.rules'
-import { getDeviceId } from '../lib/cloud/realtime'
-import { resetQuotesState } from '../store/useQuotesStore'
+import { getDeviceId } from '../lib/deviceId'
+import { resetQuotesState } from './useQuotesStore'
 
 export type RootState = TimerSlice &
   TasksSlice &

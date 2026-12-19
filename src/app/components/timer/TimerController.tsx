@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useStore } from '../../store/useStore'
+import { useStore } from '../../stores/useStore'
 import { remainingSeconds } from '../../domain/pomodoro/timer.rules'
 import { completeExpiredTimer } from '../../lib/timerCompletion'
 import { startTimerTicker } from '../../lib/timerTicks'

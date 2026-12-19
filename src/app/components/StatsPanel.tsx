@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ComponentType, MouseEvent as ReactMouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Clock, Zap, Flame, TrendingUp, Award, Calendar } from 'lucide-react'
-import { useStore } from '../store/useStore'
+import { useStore } from '../stores/useStore'
 import { motion } from 'motion/react'
 
 type Day = { date: string; sessions: number }

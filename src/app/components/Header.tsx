@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { Sun, Moon, Bell, Settings, Maximize2, LayoutGrid, X, type LucideIcon } from 'lucide-react'
 // import { Timer } from 'lucide-react' // Old brand icon: see the commented block above `brandLogo`.
 import { Button } from './ui/button'
-import { useStore } from '../store/useStore'
+import { useStore } from '../stores/useStore'
 import { Tip } from './ui/tip'
 import { playUiSound } from '../lib/sounds'
 import { useAuthSession } from '../hooks/useAuthSession'

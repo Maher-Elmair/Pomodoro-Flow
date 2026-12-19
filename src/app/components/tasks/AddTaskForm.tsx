@@ -7,11 +7,11 @@ import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
 import { playUiSound } from '../../lib/sounds'
-import type { TaskPriority, TaskCategory } from '../../store/useStore'
+import type { TaskPriority, TaskCategory } from '../../stores/useStore'
 import { CategoryLabel } from './CategoryLabel'
 import { Tag } from 'lucide-react'
 import { taskSchema, CATEGORY_META, TASK_CATEGORIES, type TaskFormValues } from './taskUi'
-import { useAuthStore } from '../../store/auth/authStore'
+import { useAuthStore } from '../../stores/auth/authStore'
 
 interface AddTaskFormProps {
   onAdd: (

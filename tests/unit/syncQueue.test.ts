@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import { expectConsole } from '../setup/console-guard'
 import { computeSyncStatusAfterFlush } from '../../src/app/lib/cloud/syncStatus.rules'
 import {
   RETRY_BACKOFF_BASE_MS,
@@ -215,11 +216,16 @@ describe('backoff and error classification', () => {
     expect(queueSize(USER)).toBe(0)
     expect(deadLetterSize(USER)).toBe(1)
     expect(readDeadLetter(USER)[0].lastError).toBe(err)
+    // The move is reported exactly once, and only on the third failure.
+    expect(
+      expectConsole('warn', 'moved op to dead letter after 3 permanent failures (notif-1)'),
+    ).toBe(1)
   })
 
   it('refuses to enqueue entity ids that are not uuids', () => {
     enqueue(USER, op('notification', 'create', 'notif-1', {}))
     expect(queueSize(USER)).toBe(0)
+    expectConsole('warn', 'refused enqueue: notification entityId is not a uuid (notif-1)')
   })
 
   it('markOpError records the failure and schedules a retry', () => {
@@ -341,6 +347,7 @@ describe('quote entities', () => {
   it('quote ids must be uuids, flag and settings ids are free-form', () => {
     enqueue(USER, op('quote', 'create', 'q-not-a-uuid'))
     expect(queueSize(USER)).toBe(0)
+    expectConsole('warn', 'refused enqueue: quote entityId is not a uuid (q-not-a-uuid)')
     enqueue(USER, op('quote', 'create', TASK))
     enqueue(USER, op('quoteFlag', 'update', 'q001'))
     enqueue(USER, op('quoteSettings', 'update', 'self'))

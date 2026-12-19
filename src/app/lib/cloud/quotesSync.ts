@@ -12,7 +12,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { supabase } from '@/integrations/supabase/client'
-import { useQuotesStore, selectQuotesData } from '@/app/store/useQuotesStore'
+import { useQuotesStore, selectQuotesData } from '@/app/stores/useQuotesStore'
 import {
   BUILT_IN_QUOTE_IDS,
   applyTextDirection,

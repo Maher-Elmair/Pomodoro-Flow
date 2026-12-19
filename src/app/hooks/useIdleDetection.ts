@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { useStore } from '../store/useStore'
+import { useStore } from '../stores/useStore'
 
 /**
  * Optional idle guard: when the user stops interacting with the page for

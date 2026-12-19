@@ -633,7 +633,15 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      push_user_settings: {
+        Args: {
+          p_columns?: Json
+          p_extra?: Json
+          p_timer?: Json
+          p_set_timer?: boolean
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       notification_type: 'info' | 'success' | 'warning' | 'error' | 'reminder'

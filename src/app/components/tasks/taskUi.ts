@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { z } from 'zod'
-import type { Task, TaskPriority, TaskCategory } from '../../store/useStore'
+import type { Task, TaskPriority, TaskCategory } from '../../stores/useStore'
 import { TASK_CATEGORIES } from '../../domain/tasks/task.types'
 
 export { TASK_CATEGORIES }
