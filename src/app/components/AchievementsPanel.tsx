@@ -1,4 +1,5 @@
 import { useShallow } from 'zustand/react/shallow'
+import { useTooltipsEnabled } from './ui/tooltip'
 import {
   useLayoutEffect,
   useRef,
@@ -172,6 +173,7 @@ export function AchievementsPanel() {
   // pointer, so the distance no longer changes from row to row (the old anchored
   // tooltip was positioned relative to each card, which also scaled on hover).
   // Position is written straight to the DOM, so mouse moves never re-render.
+  const tooltipsEnabled = useTooltipsEnabled()
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -316,16 +318,17 @@ export function AchievementsPanel() {
       </div>
 
       {mounted &&
+        tooltipsEnabled &&
         createPortal(
           // Outer element = position only; inner = fade/scale (separate transforms).
           <div
             ref={tipRef}
             role="tooltip"
             aria-hidden={!hovered}
-            className="pointer-events-none fixed left-0 top-0 z-50 w-60 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden"
+            className="pointer-events-none fixed left-0 top-0 z-9999 w-60 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden"
           >
             <div
-              className={`origin-top-left rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-xl transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none ${
+              className={`origin-top-left rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-md transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none ${
                 hovered && tipItem ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
               }`}
             >

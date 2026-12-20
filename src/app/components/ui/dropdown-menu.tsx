@@ -4,10 +4,24 @@ import * as React from 'react'
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
 import { CheckIcon, ChevronRightIcon, CircleIcon } from 'lucide-react'
 
+import { playUiSound } from '../../lib/sounds'
 import { cn } from './utils'
 
-function DropdownMenu({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />
+/** Every menu plays the shared click when it opens, so no call site has to remember it. */
+function DropdownMenu({
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
+  return (
+    <DropdownMenuPrimitive.Root
+      data-slot="dropdown-menu"
+      onOpenChange={(open) => {
+        if (open) playUiSound('click')
+        onOpenChange?.(open)
+      }}
+      {...props}
+    />
+  )
 }
 
 function DropdownMenuPortal({

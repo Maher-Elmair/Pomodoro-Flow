@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Variants } from 'motion/react'
 
+import { playUiSound } from '../../lib/sounds'
+
 // ============================================
 // Configuration
 // ============================================
@@ -276,8 +278,10 @@ export function useNotFoundTimer() {
   // Toggle pause/resume
   const togglePause = useCallback(() => {
     if (status === 'counting') {
+      playUiSound('pause')
       pauseRedirect()
     } else if (status === 'paused') {
+      playUiSound('start')
       resumeRedirect()
     }
   }, [status, pauseRedirect, resumeRedirect])
@@ -319,8 +323,10 @@ export function useNotFoundTimer() {
       const key = e.key.toLowerCase()
 
       if (key === 'h') {
+        playUiSound('click')
         router.push('/')
       } else if (key === 'b' && status === 'expired') {
+        playUiSound('click')
         window.history.back()
       }
     }

@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { Coffee, Activity, Check, Clock } from 'lucide-react'
 import { useStore } from '../../stores/useStore'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { CYCLE_LENGTH, MODE_COLORS, withAlpha } from './timer-constants'
 
 type StepStatus = 'done' | 'active' | 'upcoming'
@@ -99,114 +99,113 @@ export function SessionFlowViz() {
 
   const completedRatio = cyclePosition / CYCLE_LENGTH
 
+  {
+    /* Only `transform` animates on the nodes: colors switch instantly with the tab, so they
+      change together with the timer card instead of fading late. */
+  }
+  {
+    /*
+    @container: on very small cards (< 18rem) only two circles remain, pushed to the
+    two edges of the card and joined by the same track line as on large cards:
+    the "anchor" step (the current one, with its number) on one side and the break
+    step (with its icon) on the other.
+  */
+  }
+
   return (
-    <TooltipProvider delayDuration={150} skipDelayDuration={300}>
-      {/* Only `transform` animates on the nodes: colors switch instantly with the tab, so they
-          change together with the timer card instead of fading late. */}
-      {/*
-        @container: on very small cards (< 18rem) only two circles remain, pushed to the
-        two edges of the card and joined by the same track line as on large cards:
-        the "anchor" step (the current one, with its number) on one side and the break
-        step (with its icon) on the other.
-      */}
-      <div className="@container w-full space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <Activity className="size-3.5 shrink-0 text-primary" />
-            <p className="truncate text-[0.78rem] font-semibold text-foreground">Session Flow</p>
-          </div>
-          <span className="shrink-0 text-[0.7rem] font-medium tabular-nums text-muted-foreground">
-            {cyclePosition}/{CYCLE_LENGTH} cycle
-          </span>
+    <div className="@container w-full space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Activity className="size-3.5 shrink-0 text-primary" />
+          <p className="truncate text-[0.78rem] font-semibold text-foreground">Session Flow</p>
         </div>
+        <span className="shrink-0 text-[0.7rem] font-medium tabular-nums text-muted-foreground">
+          {cyclePosition}/{CYCLE_LENGTH} cycle
+        </span>
+      </div>
 
-        <div className="relative">
-          <div className="absolute left-3.5 right-3.5 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-secondary" />
-          <div
-            className="absolute left-3.5 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-linear-to-r from-primary/70 to-primary transition-all duration-500 motion-reduce:transition-none"
-            style={{ width: `calc((100% - 1.75rem) * ${completedRatio})` }}
-          />
+      <div className="relative">
+        <div className="absolute left-3.5 right-3.5 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-secondary" />
+        <div
+          className="absolute left-3.5 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-linear-to-r from-primary/70 to-primary transition-all duration-500 motion-reduce:transition-none"
+          style={{ width: `calc((100% - 1.75rem) * ${completedRatio})` }}
+        />
 
-          <div className="relative flex items-center justify-between">
-            {steps.map((step) => {
-              const isBreak = step.type === 'break'
-              const isCompleted = !isBreak && step.id <= cyclePosition
-              const isActive = !isBreak
-                ? mode === 'pomodoro' && step.id === currentPomodoro
-                : mode !== 'pomodoro'
+        <div className="relative flex items-center justify-between">
+          {steps.map((step) => {
+            const isBreak = step.type === 'break'
+            const isCompleted = !isBreak && step.id <= cyclePosition
+            const isActive = !isBreak
+              ? mode === 'pomodoro' && step.id === currentPomodoro
+              : mode !== 'pomodoro'
 
-              const status: StepStatus = isCompleted ? 'done' : isActive ? 'active' : 'upcoming'
+            const status: StepStatus = isCompleted ? 'done' : isActive ? 'active' : 'upcoming'
 
-              // While a break is running, the break step shows which break it is.
-              const title = isBreak
-                ? isShortBreak
-                  ? 'Short Break'
-                  : 'Long Break'
-                : `Pomodoro ${step.id}`
-              const subtitle = isBreak
-                ? isShortBreak
-                  ? 'Quick rest between sessions'
-                  : `After ${CYCLE_LENGTH} focus sessions`
-                : `Session ${step.id} of ${CYCLE_LENGTH} · Focus time`
+            // While a break is running, the break step shows which break it is.
+            const title = isBreak
+              ? isShortBreak
+                ? 'Short Break'
+                : 'Long Break'
+              : `Pomodoro ${step.id}`
+            const subtitle = isBreak
+              ? isShortBreak
+                ? 'Quick rest between sessions'
+                : `After ${CYCLE_LENGTH} focus sessions`
+              : `Session ${step.id} of ${CYCLE_LENGTH} · Focus time`
 
-              // Very small cards keep only the anchor step and the break step.
-              const visibility = isBreak || step.id === anchorId ? 'flex' : 'hidden @[18rem]:flex'
-              const nodeClass = isCompleted
-                ? 'text-white'
-                : isActive
-                  ? 'bg-background'
-                  : 'border-border bg-card text-muted-foreground/60'
-              const nodeStyle: CSSProperties | undefined = isCompleted
+            // Very small cards keep only the anchor step and the break step.
+            const visibility = isBreak || step.id === anchorId ? 'flex' : 'hidden @[18rem]:flex'
+            const nodeClass = isCompleted
+              ? 'text-white'
+              : isActive
+                ? 'bg-background'
+                : 'border-border bg-card text-muted-foreground/60'
+            const nodeStyle: CSSProperties | undefined = isCompleted
+              ? {
+                  borderColor: FOCUS_COLOR,
+                  backgroundColor: FOCUS_COLOR,
+                  boxShadow: `0 0 0 3px ${withAlpha(FOCUS_COLOR, 12)}`,
+                }
+              : isActive
                 ? {
-                    borderColor: FOCUS_COLOR,
-                    backgroundColor: FOCUS_COLOR,
-                    boxShadow: `0 0 0 3px ${withAlpha(FOCUS_COLOR, 12)}`,
+                    borderColor: accent,
+                    color: accent,
+                    boxShadow: isRunning ? `0 0 14px ${withAlpha(accent, 45)}` : undefined,
                   }
-                : isActive
-                  ? {
-                      borderColor: accent,
-                      color: accent,
-                      boxShadow: isRunning ? `0 0 14px ${withAlpha(accent, 45)}` : undefined,
-                    }
-                  : undefined
+                : undefined
 
-              return (
-                <Tooltip key={step.id}>
-                  <TooltipTrigger asChild>
-                    <div
-                      role="img"
-                      aria-label={`${title}: ${STATUS_STYLES[status].label}`}
-                      className={`relative ${visibility} size-7 cursor-default items-center justify-center rounded-full border-2 text-[0.7rem] font-bold transition-transform hover:scale-110 motion-reduce:transition-none ${nodeClass}`}
-                      style={nodeStyle}
-                    >
-                      {isBreak ? <Coffee className="size-3" /> : step.label}
-                      {isActive && isRunning && (
-                        <span
-                          className="absolute -inset-1 rounded-full border motion-safe:animate-ping"
-                          style={{ borderColor: withAlpha(accent, 40) }}
-                        />
-                      )}
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent
-                    side="top"
-                    sideOffset={10}
-                    className="rounded-lg border border-border bg-popover px-3 py-2 text-popover-foreground shadow-lg"
+            return (
+              <Tooltip key={step.id}>
+                <TooltipTrigger asChild>
+                  <div
+                    role="img"
+                    aria-label={`${title}: ${STATUS_STYLES[status].label}`}
+                    className={`relative ${visibility} size-7 cursor-default items-center justify-center rounded-full border-2 text-[0.7rem] font-bold transition-transform hover:scale-110 motion-reduce:transition-none ${nodeClass}`}
+                    style={nodeStyle}
                   >
-                    <StepTooltip
-                      title={title}
-                      subtitle={subtitle}
-                      status={status}
-                      isRunning={isRunning}
-                      accent={accent}
-                    />
-                  </TooltipContent>
-                </Tooltip>
-              )
-            })}
-          </div>
+                    {isBreak ? <Coffee className="size-3" /> : step.label}
+                    {isActive && isRunning && (
+                      <span
+                        className="absolute -inset-1 rounded-full border motion-safe:animate-ping"
+                        style={{ borderColor: withAlpha(accent, 40) }}
+                      />
+                    )}
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="top">
+                  <StepTooltip
+                    title={title}
+                    subtitle={subtitle}
+                    status={status}
+                    isRunning={isRunning}
+                    accent={accent}
+                  />
+                </TooltipContent>
+              </Tooltip>
+            )
+          })}
         </div>
       </div>
-    </TooltipProvider>
+    </div>
   )
 }

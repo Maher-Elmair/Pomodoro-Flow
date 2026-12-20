@@ -1,4 +1,5 @@
 import { dateKey } from '../domain/stats/stats.rules'
+import { useTooltipsEnabled } from './ui/tooltip'
 import { useStreak } from '../hooks/useStreak'
 import { useTodayStats } from '../hooks/useTodayStats'
 import { useShallow } from 'zustand/react/shallow'
@@ -282,6 +283,7 @@ export function StatsPanel() {
   // Single shared tooltip that follows the cursor (portal + position:fixed,
   // clamped to the viewport). Position is written straight to the DOM so mouse
   // moves never re-render the panel.
+  const tooltipsEnabled = useTooltipsEnabled()
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -347,12 +349,13 @@ export function StatsPanel() {
       </div>
 
       {mounted &&
+        tooltipsEnabled &&
         createPortal(
           <div
             ref={tipRef}
             role="tooltip"
             aria-hidden={!hovered}
-            className={`pointer-events-none fixed top-0 left-0 z-50 max-h-[calc(100dvh-1.5rem)] w-60 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-lg border border-border bg-popover px-3 py-2.5 text-popover-foreground shadow-lg transition-opacity duration-150 [@media(hover:none)]:hidden ${
+            className={`pointer-events-none fixed top-0 left-0 z-9999 max-h-[calc(100dvh-1.5rem)] w-60 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-lg border border-border bg-popover px-3 py-2.5 text-popover-foreground shadow-md transition-opacity duration-150 [@media(hover:none)]:hidden ${
               hovered ? 'opacity-100' : 'opacity-0'
             }`}
           >

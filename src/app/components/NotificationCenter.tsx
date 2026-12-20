@@ -15,7 +15,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetDescription } from './ui/sheet'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger, useTooltipsEnabled } from './ui/tooltip'
 import { Button } from './ui/button'
 import { Badge } from './ui/badge'
 import { ScrollArea } from './ui/scroll-area'
@@ -242,6 +242,7 @@ export function NotificationCenter() {
   // The position is written straight to the DOM, so mouse moves never re-render. Keyboard focus
   // shows it under the focused element. Scrolling and the wheel close it. Touch screens never
   // show it. (Escape is left alone: it closes the drawer.)
+  const tooltipsEnabled = useTooltipsEnabled()
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -442,28 +443,26 @@ export function NotificationCenter() {
               )}
             </div>
             {/* Close button with a tooltip. SheetClose triggers onOpenChange(false). */}
-            <TooltipProvider delayDuration={200}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <SheetClose asChild>
-                    <button
-                      type="button"
-                      data-custom-close
-                      aria-label="Close (Esc)"
-                      className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-secondary text-muted-foreground hover:bg-card hover:text-foreground transition-all"
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden />
-                    </button>
-                  </SheetClose>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" className="z-100 flex items-center gap-2">
-                  <span>Close</span>
-                  <kbd className="rounded border border-border/60 bg-muted/20 px-1.5 py-0.5 font-mono text-[10px] leading-none">
-                    Esc
-                  </kbd>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <SheetClose asChild>
+                  <button
+                    type="button"
+                    data-custom-close
+                    aria-label="Close (Esc)"
+                    className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-secondary text-muted-foreground hover:bg-card hover:text-foreground transition-all"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden />
+                  </button>
+                </SheetClose>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="flex items-center gap-2">
+                <span>Close</span>
+                <kbd className="rounded border border-border/60 bg-muted/20 px-1.5 py-0.5 font-mono text-[10px] leading-none">
+                  Esc
+                </kbd>
+              </TooltipContent>
+            </Tooltip>
           </div>
 
           {/* Row 2: actions */}
@@ -635,6 +634,7 @@ export function NotificationCenter() {
       </SheetContent>
 
       {mounted &&
+        tooltipsEnabled &&
         createPortal(
           // Outer element = position only; inner = fade/scale (separate transforms).
           // z-100 keeps it above the drawer and its overlay.
@@ -642,10 +642,10 @@ export function NotificationCenter() {
             ref={tipRef}
             role="tooltip"
             aria-hidden={!tipVisible}
-            className="pointer-events-none fixed left-0 top-0 z-100 w-56 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden"
+            className="pointer-events-none fixed left-0 top-0 z-9999 w-56 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden"
           >
             <div
-              className={`origin-top-left rounded-xl border border-border bg-popover p-2.5 text-popover-foreground shadow-xl transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none ${
+              className={`origin-top-left rounded-lg border border-border bg-popover p-2.5 text-popover-foreground shadow-md transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none ${
                 tipVisible && tipItem ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
               }`}
             >

@@ -3,6 +3,7 @@
 import * as React from 'react'
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog'
 
+import { OpenSound } from './open-sound'
 import { cn } from './utils'
 import { buttonVariants } from './button'
 
@@ -38,6 +39,7 @@ function AlertDialogOverlay({
 
 function AlertDialogContent({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
   return (
@@ -50,7 +52,10 @@ function AlertDialogContent({
           className,
         )}
         {...props}
-      />
+      >
+        <OpenSound />
+        {children}
+      </AlertDialogPrimitive.Content>
     </AlertDialogPortal>
   )
 }

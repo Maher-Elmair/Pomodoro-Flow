@@ -410,11 +410,18 @@ export async function startRealtime(userId: string): Promise<void> {
       scheduleQuotesRefresh(userId),
     )
   }
+  let warnedQuotes = false
   quotesCh.subscribe((status) => {
+    // Ignore callbacks from a channel that was already torn down. React Strict Mode mounts,
+    // unmounts and mounts again in development, so the first channel is removed while it is
+    // still joining and reports a timeout that says nothing about the live one.
+    if (realtimeUserId !== userId || !channels.includes(quotesCh)) return
     if (status === 'SUBSCRIBED') scheduleQuotesRefresh(userId, 0)
-    // Say so when live updates are unavailable: the polling below still keeps quotes
-    // in sync, but it is worth knowing why (e.g. the tables are not in the realtime publication)
-    else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+    // Say so once when live updates are unavailable. The client keeps retrying the join and the
+    // polling below keeps quotes in sync meanwhile (a real cause is usually a blocked websocket
+    // or the tables missing from the realtime publication).
+    else if ((status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') && !warnedQuotes) {
+      warnedQuotes = true
       console.warn(`[sync] quotes realtime ${status} — falling back to polling every 15s`)
     }
   })

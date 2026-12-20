@@ -3,8 +3,8 @@ import { MAX_CUSTOM_QUOTES, type QuoteErrorReason } from '../../stores/useQuotes
 
 // Sound played when pressing quote buttons (expand, favorites, refresh and every
 // action inside the expanded dialog and the quotes panel, including close and the switches).
-// Must be a valid name in lib/sounds. Change it to 'click' if you have one.
-export const QUOTE_CLICK_SOUND = 'notify'
+// Uses the shared UI click so every page sounds the same.
+export const QUOTE_CLICK_SOUND = 'click'
 
 // Quotation marks for right-to-left quotes (Arabic, Hebrew...).
 // true  = swapped (the mark on the start side looks like ” and the one at the end like “)

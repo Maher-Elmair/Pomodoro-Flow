@@ -6,6 +6,7 @@ import {
   type ComponentType,
   type MouseEvent,
 } from 'react'
+import { useTooltipsEnabled } from './ui/tooltip'
 import { createPortal } from 'react-dom'
 import { Keyboard, Play, RotateCcw, Plus, Maximize2, Repeat, Command } from 'lucide-react'
 import { useStore } from '../stores/useStore'
@@ -104,6 +105,7 @@ export function KeyboardShortcuts() {
   // clamped to the viewport). Same approach as AchievementsPanel: it always sits at the
   // same offset from the pointer, and the position is written straight to the DOM,
   // so mouse moves never re-render.
+  const tooltipsEnabled = useTooltipsEnabled()
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -212,16 +214,17 @@ export function KeyboardShortcuts() {
       </div>
 
       {mounted &&
+        tooltipsEnabled &&
         createPortal(
           // Outer element = position only; inner = fade/scale (separate transforms).
           <div
             ref={tipRef}
             role="tooltip"
             aria-hidden={!hovered}
-            className="pointer-events-none fixed left-0 top-0 z-50 w-48 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden"
+            className="pointer-events-none fixed left-0 top-0 z-9999 w-48 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden"
           >
             <div
-              className={`origin-top-left rounded-xl border border-border bg-popover p-2.5 text-popover-foreground shadow-lg transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none ${
+              className={`origin-top-left rounded-lg border border-border bg-popover p-2.5 text-popover-foreground shadow-md transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none ${
                 hovered && tipItem ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
               }`}
             >

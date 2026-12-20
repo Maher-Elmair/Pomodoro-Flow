@@ -5,10 +5,11 @@ import { Sun, Moon, Bell, Settings, Maximize2, LayoutGrid, X, type LucideIcon } 
 // import { Timer } from 'lucide-react' // Old brand icon: see the commented block above `brandLogo`.
 import { Button } from './ui/button'
 import { useStore } from '../stores/useStore'
-import { Tip } from './ui/tip'
+import { Tooltip, TooltipContent, TooltipHotkey, TooltipTrigger } from './ui/tooltip'
 import { playUiSound } from '../lib/sounds'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { useSyncStatus } from '../hooks/useSyncStatus'
+import { syncDotClass } from './account/syncDot'
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Constants
@@ -18,16 +19,6 @@ import { useSyncStatus } from '../hooks/useSyncStatus'
 const ICON_BUTTON_CLASS =
   'h-8 w-8 cursor-pointer rounded-lg text-muted-foreground hover:text-foreground 2xl:h-9 2xl:w-9'
 const ICON_CLASS = 'h-4 w-4 2xl:h-4.5 2xl:w-4.5'
-
-// Sync status -> color of the small dot on the avatar.
-const SYNC_DOT_CLASS: Record<string, string> = {
-  synced: 'bg-green-500',
-  syncing: 'bg-blue-500 animate-pulse',
-  offline: 'bg-amber-500',
-  pending: 'bg-amber-500',
-  error: 'bg-red-500',
-}
-const SYNC_DOT_FALLBACK = 'bg-muted-foreground/40'
 
 const MOBILE_ACTIONS_ID = 'header-mobile-actions'
 
@@ -118,7 +109,7 @@ function AccountButton({
       </button>
       {signedIn && (
         <span
-          className={`pointer-events-none absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-background ${SYNC_DOT_CLASS[status] ?? SYNC_DOT_FALLBACK}`}
+          className={`pointer-events-none absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-background ${syncDotClass(status, pending)}`}
           title={syncTitle(status, pending)}
         />
       )}
@@ -215,15 +206,15 @@ export function Header() {
 
   // ─── Actions (shared by the top header and the bottom bar) ──────────────────
   const openFocus = () => {
-    playUiSound('tabSwitch')
+    playUiSound('click')
     setFocusMode(true)
   }
   const toggleMobileMenu = () => {
-    playUiSound('tabSwitch')
+    playUiSound('click')
     setMobileOpen((open) => !open)
   }
   const openNotifications = () => {
-    playUiSound('tabSwitch')
+    playUiSound('click')
     setNotificationCenterOpen(true)
   }
   const toggleTheme = () => {
@@ -232,7 +223,7 @@ export function Header() {
   }
   const openSettings = () => setSettingsOpen(true)
   const openAccount = () => {
-    playUiSound('tabSwitch')
+    playUiSound('click')
     setAccountPanelOpen(true)
   }
 
@@ -315,73 +306,98 @@ export function Header() {
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
-              <Tip label="Focus Mode" hotkey="F">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Focus Mode"
-                  onClick={openFocus}
-                  className={ICON_BUTTON_CLASS}
-                >
-                  <Maximize2 className={ICON_CLASS} />
-                </Button>
-              </Tip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Focus Mode"
+                    onClick={openFocus}
+                    className={ICON_BUTTON_CLASS}
+                  >
+                    <Maximize2 className={ICON_CLASS} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Focus Mode <TooltipHotkey>F</TooltipHotkey>
+                </TooltipContent>
+              </Tooltip>
 
-              <Tip label="Notifications" hotkey="O">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={
-                    unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'
-                  }
-                  onClick={openNotifications}
-                  className={`${ICON_BUTTON_CLASS} relative`}
-                >
-                  <Bell className={ICON_CLASS} />
-                  <UnreadBadge
-                    count={unreadCount}
-                    className="right-1 top-1 2xl:right-1.5 2xl:top-1.5"
-                  />
-                </Button>
-              </Tip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={
+                      unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'
+                    }
+                    onClick={openNotifications}
+                    className={`${ICON_BUTTON_CLASS} relative`}
+                  >
+                    <Bell className={ICON_CLASS} />
+                    <UnreadBadge
+                      count={unreadCount}
+                      className="right-1 top-1 2xl:right-1.5 2xl:top-1.5"
+                    />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Notifications <TooltipHotkey>O</TooltipHotkey>
+                </TooltipContent>
+              </Tooltip>
 
-              <Tip label={themeLabel} hotkey="T">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={themeLabel}
-                  onClick={toggleTheme}
-                  className={ICON_BUTTON_CLASS}
-                >
-                  {isDark ? <Sun className={ICON_CLASS} /> : <Moon className={ICON_CLASS} />}
-                </Button>
-              </Tip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={themeLabel}
+                    onClick={toggleTheme}
+                    className={ICON_BUTTON_CLASS}
+                  >
+                    {isDark ? <Sun className={ICON_CLASS} /> : <Moon className={ICON_CLASS} />}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {themeLabel} <TooltipHotkey>T</TooltipHotkey>
+                </TooltipContent>
+              </Tooltip>
 
-              <Tip label="Settings" hotkey="S">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Settings"
-                  onClick={openSettings}
-                  className={ICON_BUTTON_CLASS}
-                >
-                  <Settings className={ICON_CLASS} />
-                </Button>
-              </Tip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Settings"
+                    onClick={openSettings}
+                    className={ICON_BUTTON_CLASS}
+                  >
+                    <Settings className={ICON_CLASS} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Settings <TooltipHotkey>S</TooltipHotkey>
+                </TooltipContent>
+              </Tooltip>
 
-              <Tip label="Account" hotkey="A">
-                <div className="ml-1">
-                  <AccountButton
-                    signedIn={!!user}
-                    avatarUrl={avatarUrl}
-                    initials={initials}
-                    status={status}
-                    pending={pending}
-                    onClick={openAccount}
-                    className="h-7 w-7 text-[0.65rem] 2xl:h-8 2xl:w-8 2xl:text-xs"
-                  />
-                </div>
-              </Tip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="ml-1">
+                    <AccountButton
+                      signedIn={!!user}
+                      avatarUrl={avatarUrl}
+                      initials={initials}
+                      status={status}
+                      pending={pending}
+                      onClick={openAccount}
+                      className="h-7 w-7 text-[0.65rem] 2xl:h-8 2xl:w-8 2xl:text-xs"
+                    />
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Account <TooltipHotkey>A</TooltipHotkey>
+                </TooltipContent>
+              </Tooltip>
             </div>
           </div>
         </div>
@@ -413,29 +429,34 @@ export function Header() {
             <div className="grid grid-cols-4 gap-1 border-b border-border px-2 pb-2 pt-3">
               {mobileActions.map(
                 ({ key, label, ariaLabel, tip, hotkey, Icon, onSelect, keepOpen, badge }) => (
-                  <Tip key={key} label={tip} hotkey={hotkey}>
-                    <button
-                      type="button"
-                      aria-label={ariaLabel}
-                      onClick={() => {
-                        if (!keepOpen) setMobileOpen(false)
-                        onSelect()
-                      }}
-                      className="flex w-full min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
-                    >
-                      <span className="relative">
-                        <Icon className="h-5 w-5" aria-hidden="true" />
-                        <UnreadBadge count={badge ?? 0} className="-right-2 -top-1.5" />
-                      </span>
-                      {/* Font size follows the screen width (10px to 12px); long names end with "…". */}
-                      <span
-                        aria-hidden="true"
-                        className="w-full truncate text-center text-[clamp(0.625rem,2.8vw,0.75rem)] leading-tight"
+                  <Tooltip key={key}>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={ariaLabel}
+                        onClick={() => {
+                          if (!keepOpen) setMobileOpen(false)
+                          onSelect()
+                        }}
+                        className="flex w-full min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
                       >
-                        {label}
-                      </span>
-                    </button>
-                  </Tip>
+                        <span className="relative">
+                          <Icon className="h-5 w-5" aria-hidden="true" />
+                          <UnreadBadge count={badge ?? 0} className="-right-2 -top-1.5" />
+                        </span>
+                        {/* Font size follows the screen width (10px to 12px); long names end with "…". */}
+                        <span
+                          aria-hidden="true"
+                          className="w-full truncate text-center text-[clamp(0.625rem,2.8vw,0.75rem)] leading-tight"
+                        >
+                          {label}
+                        </span>
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {tip} <TooltipHotkey>{hotkey}</TooltipHotkey>
+                    </TooltipContent>
+                  </Tooltip>
                 ),
               )}
             </div>
@@ -465,32 +486,35 @@ export function Header() {
 
             {/* Same 32px footprint as the logo and the avatar, so the three look balanced. */}
             {/* "Esc" is shown only while the menu is open, because that is when it works. */}
-            <Tip
-              label={mobileOpen ? 'Close menu' : 'Open menu'}
-              hotkey={mobileOpen ? 'Esc' : undefined}
-            >
-              <button
-                type="button"
-                aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-                aria-expanded={mobileOpen}
-                aria-controls={MOBILE_ACTIONS_ID}
-                onClick={toggleMobileMenu}
-                className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-secondary/60 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
-              >
-                {mobileOpen ? (
-                  <X className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-                )}
-                {/* Hint that something is waiting inside the collapsed menu. */}
-                {!mobileOpen && unreadCount > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-background bg-primary"
-                  />
-                )}
-              </button>
-            </Tip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+                  aria-expanded={mobileOpen}
+                  aria-controls={MOBILE_ACTIONS_ID}
+                  onClick={toggleMobileMenu}
+                  className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-secondary/60 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
+                >
+                  {mobileOpen ? (
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {/* Hint that something is waiting inside the collapsed menu. */}
+                  {!mobileOpen && unreadCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-background bg-primary"
+                    />
+                  )}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {mobileOpen ? 'Close menu' : 'Open menu'}
+                {mobileOpen && <TooltipHotkey>Esc</TooltipHotkey>}
+              </TooltipContent>
+            </Tooltip>
           </div>
         </div>
       </nav>

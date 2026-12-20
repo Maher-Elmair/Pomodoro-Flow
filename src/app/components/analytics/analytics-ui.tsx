@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTooltipsEnabled } from '../ui/tooltip'
 import {
   COLOR_BACKGROUND,
   COLOR_BORDER,
@@ -107,7 +108,7 @@ export function SeriesLegend({ items }: { items: readonly LegendItem[] }) {
 
 export function TipCard({ view }: { view: TipView }) {
   return (
-    <div className="min-w-40 max-w-60 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-xl">
+    <div className="min-w-40 max-w-60 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-md">
       <p className="truncate text-xs font-semibold text-foreground">{view.title}</p>
       {view.subtitle && (
         <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{view.subtitle}</p>
@@ -150,8 +151,9 @@ export function ChartTip<T>({
   payload?: ReadonlyArray<{ payload?: T }>
   render: (d: T) => TipView
 }) {
+  const enabled = useTooltipsEnabled()
   const d = payload?.[0]?.payload
-  if (!active || !d) return null
+  if (!enabled || !active || !d) return null
   return <TipCard view={render(d)} />
 }
 

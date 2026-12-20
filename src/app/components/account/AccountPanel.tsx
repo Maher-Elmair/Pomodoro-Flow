@@ -1,9 +1,8 @@
-import { useState, useEffect, useRef, type ComponentType, type ReactNode } from 'react'
+import { useState, useEffect, type ComponentType, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { toast } from 'sonner'
 import {
   AlertCircle,
-  Apple,
   Check,
   CloudOff,
   CloudUpload,
@@ -19,7 +18,7 @@ import {
   X,
 } from 'lucide-react'
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetDescription } from '../ui/sheet'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { ScrollArea } from '../ui/scroll-area'
@@ -40,21 +39,19 @@ import {
   type SignOutChoice,
 } from '../../lib/cloud/sync'
 import { SignOutDialog } from './SignOutDialog'
+import { SYNC_DOT_COLORS, syncDotClass, type SyncTone } from './syncDot'
 import { withTimeout, checkSupabaseHealth } from '../../lib/cloud/supabaseHealth'
 
 const SERVICE_DOWN_MSG =
   "Couldn't reach the sign-in service. Please try again in a moment — your data stays saved on this device."
 
-type OAuthProvider = 'google' | 'apple'
-type Tone = 'neutral' | 'success' | 'info' | 'warning' | 'danger'
+type OAuthProvider = 'google' | 'github'
 
-const DOTS: Record<Tone, string> = {
-  neutral: 'bg-muted-foreground/50',
-  success: 'bg-emerald-500',
-  info: 'bg-blue-500',
-  warning: 'bg-amber-500',
-  danger: 'bg-red-500',
-}
+// Display names for providers whose capitalisation is not a plain first-letter upper case.
+const PROVIDER_LABELS: Record<string, string> = { github: 'GitHub', google: 'Google' }
+type Tone = SyncTone
+
+const DOTS = SYNC_DOT_COLORS
 
 // Full class names, so Tailwind can detect them.
 // Brand orange when all is well; other colours only for states that need attention.
@@ -159,31 +156,6 @@ function getSyncView(status: string, pending: number, lastSyncedAt: number | nul
   }
 }
 
-let ctx: AudioContext | null = null
-
-// A short two-note chime made with the Web Audio API (no audio files needed).
-function playTone(from: number, to: number) {
-  try {
-    ctx ??= new AudioContext()
-    if (ctx.state === 'suspended') void ctx.resume()
-    const t = ctx.currentTime
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.type = 'sine'
-    osc.frequency.setValueAtTime(from, t)
-    osc.frequency.exponentialRampToValueAtTime(to, t + 0.09)
-    gain.gain.setValueAtTime(0.0001, t)
-    gain.gain.exponentialRampToValueAtTime(0.08, t + 0.01)
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14)
-    osc.connect(gain).connect(ctx.destination)
-    osc.start(t)
-    osc.stop(t + 0.15)
-  } catch {
-    // Sound is optional: never break the UI if audio is unavailable.
-  }
-}
-
-/** Plays a rising tone when a panel opens and a falling one when it closes. */
 /**
  * Accepts only https URLs. The avatar address comes from the identity provider's profile
  * data, so anything else (javascript:, data:, plain http) is ignored rather than rendered.
@@ -195,16 +167,6 @@ function toHttpsUrl(value: string | null): string | null {
   } catch {
     return null
   }
-}
-
-export function usePanelSound(open: boolean) {
-  const wasOpen = useRef(open)
-  useEffect(() => {
-    if (wasOpen.current === open) return
-    wasOpen.current = open
-    if (open) playTone(520, 780)
-    else playTone(660, 440)
-  }, [open])
 }
 
 function GoogleIcon() {
@@ -226,6 +188,14 @@ function GoogleIcon() {
         fill="#1976D2"
         d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C41 35.2 44 30 44 24c0-1.3-.1-2.3-.4-3.5z"
       />
+    </svg>
+  )
+}
+
+function GithubIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+      <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.24 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
     </svg>
   )
 }
@@ -314,28 +284,26 @@ function Avatar({ url, name, ring }: { url: string | null; name: string; ring: s
 
 function CloseButton() {
   return (
-    <TooltipProvider delayDuration={200}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <SheetClose asChild>
-            <button
-              type="button"
-              data-custom-close
-              aria-label="Close (Esc)"
-              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-secondary text-muted-foreground transition-all hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden />
-            </button>
-          </SheetClose>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" className="z-100 flex items-center gap-2">
-          <span>Close</span>
-          <kbd className="rounded border border-border/60 bg-muted/20 px-1.5 py-0.5 font-mono text-[10px] leading-none">
-            Esc
-          </kbd>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <SheetClose asChild>
+          <button
+            type="button"
+            data-custom-close
+            aria-label="Close (Esc)"
+            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-secondary text-muted-foreground transition-all hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        </SheetClose>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" className="flex items-center gap-2">
+        <span>Close</span>
+        <kbd className="rounded border border-border/60 bg-muted/20 px-1.5 py-0.5 font-mono text-[10px] leading-none">
+          Esc
+        </kbd>
+      </TooltipContent>
+    </Tooltip>
   )
 }
 
@@ -354,7 +322,6 @@ export function AccountPanel() {
   const { status, lastSyncedAt, pending } = useSyncStatus()
   const health = useSupabaseHealth()
   const serviceDown = health === 'unavailable'
-  usePanelSound(isAccountPanelOpen)
 
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(userName)
@@ -370,7 +337,8 @@ export function AccountPanel() {
   const metaName = (meta?.display_name || meta?.full_name || meta?.name) as string | undefined
   const avatarUrl = toHttpsUrl((meta?.avatar_url || meta?.picture || null) as string | null)
   const provider = (user?.app_metadata?.provider as string | undefined) ?? 'email'
-  const providerLabel = provider.charAt(0).toUpperCase() + provider.slice(1)
+  const providerLabel =
+    PROVIDER_LABELS[provider] ?? provider.charAt(0).toUpperCase() + provider.slice(1)
 
   // Runs only when the account name changes, so it can't undo a local rename.
   useEffect(() => {
@@ -530,7 +498,7 @@ export function AccountPanel() {
                 <div className="relative shrink-0">
                   <Avatar url={avatarUrl} name={userName} ring="ring-primary/60" />
                   <span
-                    className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-card ${DOTS[connection.tone]}`}
+                    className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-card ${user ? syncDotClass(syncEnabled ? status : 'disabled', pending) : SYNC_DOT_COLORS.neutral}`}
                     aria-hidden
                   />
                 </div>
@@ -586,8 +554,8 @@ export function AccountPanel() {
                     <HardDrive className="h-3.5 w-3.5" />
                   ) : provider === 'google' ? (
                     <GoogleIcon />
-                  ) : provider === 'apple' ? (
-                    <Apple className="h-3.5 w-3.5" />
+                  ) : provider === 'github' ? (
+                    <GithubIcon className="h-3.5 w-3.5" />
                   ) : (
                     <Mail className="h-3.5 w-3.5" />
                   )}
@@ -603,7 +571,7 @@ export function AccountPanel() {
 
             {!user && !loading && (
               <div className="space-y-2">
-                {(['google', 'apple'] as const).map((p) => (
+                {(['google', 'github'] as const).map((p) => (
                   <button
                     key={p}
                     type="button"
@@ -618,10 +586,10 @@ export function AccountPanel() {
                           : 'bg-foreground text-background'
                       }`}
                     >
-                      {p === 'google' ? <GoogleIcon /> : <Apple className="h-4.5 w-4.5" />}
+                      {p === 'google' ? <GoogleIcon /> : <GithubIcon className="h-4.5 w-4.5" />}
                     </span>
                     <span className="flex-1 text-sm font-semibold text-foreground">
-                      Continue with {p === 'google' ? 'Google' : 'Apple'}
+                      Continue with {p === 'google' ? 'Google' : 'GitHub'}
                     </span>
                     {oauthLoading === p ? (
                       <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />

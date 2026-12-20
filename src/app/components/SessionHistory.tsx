@@ -1,4 +1,5 @@
 import { useShallow } from 'zustand/react/shallow'
+import { useTooltipsEnabled } from './ui/tooltip'
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import { createPortal } from 'react-dom'
@@ -123,6 +124,7 @@ export function SessionHistory() {
   // Single shared tooltip that follows the cursor (portal + position:fixed,
   // clamped to the viewport). Position is written straight to the DOM so mouse
   // moves never re-render the list.
+  const tooltipsEnabled = useTooltipsEnabled()
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -226,7 +228,7 @@ export function SessionHistory() {
           onValueChange={(v) => {
             if (v === filter) return
             setFilter(v as Filter)
-            playUiSound('tabSwitch')
+            playUiSound('click')
           }}
           className="w-full min-w-0 @[19rem]:w-auto @[19rem]:shrink-0"
         >
@@ -360,6 +362,7 @@ export function SessionHistory() {
       </ScrollArea>
 
       {mounted &&
+        tooltipsEnabled &&
         createPortal(
           // Outer element only handles positioning; the inner one handles the
           // fade/scale so the two transforms never fight each other.
@@ -367,10 +370,10 @@ export function SessionHistory() {
             ref={tipRef}
             role="tooltip"
             aria-hidden={!hovered}
-            className="pointer-events-none fixed left-0 top-0 z-50 w-64 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden"
+            className="pointer-events-none fixed left-0 top-0 z-9999 w-64 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden"
           >
             <div
-              className={`origin-top-left rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-xl transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none ${
+              className={`origin-top-left rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-md transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none ${
                 hovered && tip ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
               }`}
             >

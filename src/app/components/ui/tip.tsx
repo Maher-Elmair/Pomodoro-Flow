@@ -32,12 +32,7 @@ export function Tip({
   return (
     <Tooltip>
       <TooltipTrigger asChild={asChild}>{children}</TooltipTrigger>
-      <TooltipContent
-        side={side}
-        align={align}
-        sideOffset={6}
-        className="border border-border bg-popover text-popover-foreground shadow-lg"
-      >
+      <TooltipContent side={side} align={align}>
         <span className="flex items-center gap-2">
           <span style={{ fontSize: '0.75rem', fontWeight: 500 }}>{label}</span>
           {hotkey && (

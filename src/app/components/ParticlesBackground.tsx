@@ -98,6 +98,9 @@ export default function ParticlesBackground() {
       {dots.map((d, i) => (
         <span
           key={i}
+          // Browser extensions such as Dark Reader rewrite inline styles before React hydrates.
+          // The layout itself is deterministic, so a style mismatch here is harmless.
+          suppressHydrationWarning
           className="particle absolute rounded-full bg-current text-primary"
           style={
             {

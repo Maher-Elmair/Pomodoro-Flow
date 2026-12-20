@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Facebook, Github, Linkedin, Mail, Twitter } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Tip } from './ui/tip'
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 import { playUiSound } from '../lib/sounds'
 
 // Sound played when a social link is clicked (must exist in lib/sounds).
-const SOCIAL_CLICK_SOUND = 'notify'
+const SOCIAL_CLICK_SOUND = 'click'
 
 const SOCIALS = [
   { icon: Github, href: 'https://github.com/Maher-Elmair', label: 'GitHub' },
@@ -89,23 +89,26 @@ export function AuthorCredit() {
               {SOCIALS.map(({ icon: Icon, href, label }, i) => {
                 const external = href.startsWith('http')
                 return (
-                  <Tip key={label} label={label}>
-                    <motion.a
-                      href={href}
-                      aria-label={label}
-                      target={external ? '_blank' : undefined}
-                      rel={external ? 'noopener noreferrer' : undefined}
-                      onClick={() => playUiSound(SOCIAL_CLICK_SOUND)}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.035 }}
-                      whileHover={{ scale: 1.15 }}
-                      whileTap={{ scale: 0.92 }}
-                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:bg-primary/10 focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-primary/25"
-                    >
-                      <Icon className="h-3.5 w-3.5" aria-hidden />
-                    </motion.a>
-                  </Tip>
+                  <Tooltip key={label}>
+                    <TooltipTrigger asChild>
+                      <motion.a
+                        href={href}
+                        aria-label={label}
+                        target={external ? '_blank' : undefined}
+                        rel={external ? 'noopener noreferrer' : undefined}
+                        onClick={() => playUiSound(SOCIAL_CLICK_SOUND)}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: i * 0.035 }}
+                        whileHover={{ scale: 1.15 }}
+                        whileTap={{ scale: 0.92 }}
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:bg-primary/10 focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-primary/25"
+                      >
+                        <Icon className="h-3.5 w-3.5" aria-hidden />
+                      </motion.a>
+                    </TooltipTrigger>
+                    <TooltipContent>{label}</TooltipContent>
+                  </Tooltip>
                 )
               })}
             </div>

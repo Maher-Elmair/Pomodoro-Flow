@@ -19,7 +19,7 @@ import {
 import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react'
 import { useShallow } from 'zustand/react/shallow'
 import { Button } from './ui/button'
-import { Tip } from './ui/tip'
+import { Tooltip, TooltipContent, TooltipTrigger, useTooltipsEnabled } from './ui/tooltip'
 import { AuthorCredit } from './AuthorCredit'
 import { QuoteDialog } from './quotes/QuoteDialog'
 import { QuoteText } from './quotes/QuoteText'
@@ -167,6 +167,7 @@ export function MotivationWidget() {
   // Cursor-following tooltip. The position lives in motion values (no re-render on every move)
   // and a light spring smooths the movement.
   const reduceMotion = useReducedMotion()
+  const tooltipsEnabled = useTooltipsEnabled()
   const [tipOpen, setTipOpen] = useState(false)
   const tipRef = useRef<HTMLDivElement>(null)
   const tipTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -308,47 +309,58 @@ export function MotivationWidget() {
 
         <div className="flex w-full items-center gap-1 @[15rem]:w-auto @[15rem]:shrink-0 @[15rem]:gap-0.5">
           {favoritePool.length > 0 && (
-            <Tip label={onlyFavorites ? 'Show all quotes' : 'Favorites only'}>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={onlyFavorites ? 'Show all quotes' : 'Show favorite quotes only'}
-                aria-pressed={onlyFavorites}
-                onClick={toggleFavoritesOnly}
-                className={ICON_BTN_CLASS}
-              >
-                <Heart
-                  className={`size-3.5 ${onlyFavorites ? 'fill-current text-primary' : ''}`}
-                  aria-hidden
-                />
-              </Button>
-            </Tip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={onlyFavorites ? 'Show all quotes' : 'Show favorite quotes only'}
+                  aria-pressed={onlyFavorites}
+                  onClick={toggleFavoritesOnly}
+                  className={ICON_BTN_CLASS}
+                >
+                  <Heart
+                    className={`size-3.5 ${onlyFavorites ? 'fill-current text-primary' : ''}`}
+                    aria-hidden
+                  />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {onlyFavorites ? 'Show all quotes' : 'Favorites only'}
+              </TooltipContent>
+            </Tooltip>
           )}
 
-          <Tip label="Expand">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Expand quote"
-              onClick={openDialog}
-              className={ICON_BTN_CLASS}
-            >
-              <Maximize2 className="size-3.5" aria-hidden />
-            </Button>
-          </Tip>
-
-          {canChangeQuote && (
-            <Tip label="New quote">
+          <Tooltip>
+            <TooltipTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Show a new quote"
-                onClick={refresh}
+                aria-label="Expand quote"
+                onClick={openDialog}
                 className={ICON_BTN_CLASS}
               >
-                <RefreshCw className="size-3.5" aria-hidden />
+                <Maximize2 className="size-3.5" aria-hidden />
               </Button>
-            </Tip>
+            </TooltipTrigger>
+            <TooltipContent>Expand</TooltipContent>
+          </Tooltip>
+
+          {canChangeQuote && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Show a new quote"
+                  onClick={refresh}
+                  className={ICON_BTN_CLASS}
+                >
+                  <RefreshCw className="size-3.5" aria-hidden />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>New quote</TooltipContent>
+            </Tooltip>
           )}
         </div>
       </div>
@@ -402,12 +414,12 @@ export function MotivationWidget() {
           aria-hidden
           initial={false}
           animate={{
-            opacity: tipOpen && !dialogOpen ? 1 : 0,
-            scale: tipOpen && !dialogOpen ? 1 : 0.96,
+            opacity: tipOpen && !dialogOpen && tooltipsEnabled ? 1 : 0,
+            scale: tipOpen && !dialogOpen && tooltipsEnabled ? 1 : 0.96,
           }}
           transition={{ duration: reduceMotion ? 0 : 0.12 }}
           style={{ x: reduceMotion ? tipX : springX, y: reduceMotion ? tipY : springY }}
-          className="pointer-events-none fixed left-0 top-0 z-100 max-w-64 overflow-hidden rounded-lg border border-border bg-popover px-3 py-2 text-popover-foreground shadow-lg"
+          className="pointer-events-none fixed left-0 top-0 z-9999 max-w-64 overflow-hidden rounded-lg border border-border bg-popover px-3 py-2 text-popover-foreground shadow-md"
         >
           {(quote.author || quote.source) && (
             <div dir="auto" className="min-w-0 space-y-0.5 wrap-anywhere">

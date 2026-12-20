@@ -5,7 +5,7 @@ import { Button } from './ui/button'
 import { resolveShortcuts } from '../domain/shortcuts/shortcuts'
 import { useStore } from '../stores/useStore'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
-import { Tip } from './ui/tip'
+import { Tooltip, TooltipContent, TooltipHotkey, TooltipTrigger } from './ui/tooltip'
 import { useRemaining } from '../hooks/useRemaining'
 import { useTodayStats } from '../hooks/useTodayStats'
 // NOTE: adjust this path to wherever timer-constants.ts lives (same file PomodoroTimer.tsx imports from).
@@ -310,16 +310,21 @@ export function FocusMode() {
                 </span>
               </div>
 
-              <Tip label="Exit focus mode" hotkey="Esc">
-                <button
-                  type="button"
-                  aria-label="Exit focus mode"
-                  onClick={() => setFocusMode(false)}
-                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border bg-card/70 text-muted-foreground shadow-sm backdrop-blur-md transition-all hover:scale-105 hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:w-9"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </Tip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Exit focus mode"
+                    onClick={() => setFocusMode(false)}
+                    className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border bg-card/70 text-muted-foreground shadow-sm backdrop-blur-md transition-all hover:scale-105 hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:w-9"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Exit focus mode <TooltipHotkey>Esc</TooltipHotkey>
+                </TooltipContent>
+              </Tooltip>
             </header>
 
             {/*
@@ -491,47 +496,60 @@ export function FocusMode() {
                 {/* Controls — sized by their own width, so they can't leave the screen */}
                 <div className="@container order-3 w-full [@media(orientation:landscape)_and_(max-height:480px)]:order-0">
                   <div className="flex items-center justify-center gap-2 @[20rem]:gap-4">
-                    <Tip label="Reset timer" hotkey={keyLabel(shortcuts.reset)}>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Reset timer"
-                        onClick={resetTimer}
-                        className="size-10 shrink-0 cursor-pointer rounded-full border border-border bg-card/50 text-muted-foreground backdrop-blur-md transition-all hover:bg-secondary hover:text-foreground @[28rem]:size-11"
-                      >
-                        <RotateCcw className="size-4 @[28rem]:size-5" />
-                      </Button>
-                    </Tip>
-
-                    <Tip
-                      label={isRunning ? 'Pause timer' : 'Start timer'}
-                      hotkey={keyLabel(shortcuts.startPause)}
-                    >
-                      <motion.button
-                        type="button"
-                        whileTap={{ scale: 0.95 }}
-                        whileHover={{ scale: 1.03 }}
-                        onClick={requestStart}
-                        aria-label={isRunning ? 'Pause timer' : 'Start timer'}
-                        className="relative flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full p-0 text-sm font-semibold tracking-[0.02em] text-white transition-[filter] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background @[20rem]:h-12 @[20rem]:w-auto @[20rem]:min-w-36 @[20rem]:px-8 @[28rem]:h-14 @[28rem]:min-w-40 @[28rem]:px-10 @[28rem]:text-[0.9rem]"
-                        style={{
-                          backgroundColor: modeColor,
-                          boxShadow: `0 10px 30px -12px ${modeColor}, inset 0 1px 0 rgba(255,255,255,0.18)`,
-                        }}
-                      >
-                        {isRunning ? (
-                          <>
-                            <Pause className="size-5 @[20rem]:mr-2" fill="currentColor" />
-                            <span className="hidden @[20rem]:inline">Pause</span>
-                          </>
-                        ) : (
-                          <>
-                            <Play className="size-5 @[20rem]:mr-2" fill="currentColor" />
-                            <span className="hidden @[20rem]:inline">Start</span>
-                          </>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label="Reset timer"
+                          onClick={resetTimer}
+                          className="size-10 shrink-0 cursor-pointer rounded-full border border-border bg-card/50 text-muted-foreground backdrop-blur-md transition-all hover:bg-secondary hover:text-foreground @[28rem]:size-11"
+                        >
+                          <RotateCcw className="size-4 @[28rem]:size-5" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        Reset timer
+                        {keyLabel(shortcuts.reset) && (
+                          <TooltipHotkey>{keyLabel(shortcuts.reset)}</TooltipHotkey>
                         )}
-                      </motion.button>
-                    </Tip>
+                      </TooltipContent>
+                    </Tooltip>
+
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.95 }}
+                          whileHover={{ scale: 1.03 }}
+                          onClick={requestStart}
+                          aria-label={isRunning ? 'Pause timer' : 'Start timer'}
+                          className="relative flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full p-0 text-sm font-semibold tracking-[0.02em] text-white transition-[filter] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background @[20rem]:h-12 @[20rem]:w-auto @[20rem]:min-w-36 @[20rem]:px-8 @[28rem]:h-14 @[28rem]:min-w-40 @[28rem]:px-10 @[28rem]:text-[0.9rem]"
+                          style={{
+                            backgroundColor: modeColor,
+                            boxShadow: `0 10px 30px -12px ${modeColor}, inset 0 1px 0 rgba(255,255,255,0.18)`,
+                          }}
+                        >
+                          {isRunning ? (
+                            <>
+                              <Pause className="size-5 @[20rem]:mr-2" fill="currentColor" />
+                              <span className="hidden @[20rem]:inline">Pause</span>
+                            </>
+                          ) : (
+                            <>
+                              <Play className="size-5 @[20rem]:mr-2" fill="currentColor" />
+                              <span className="hidden @[20rem]:inline">Start</span>
+                            </>
+                          )}
+                        </motion.button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {isRunning ? 'Pause timer' : 'Start timer'}
+                        {keyLabel(shortcuts.startPause) && (
+                          <TooltipHotkey>{keyLabel(shortcuts.startPause)}</TooltipHotkey>
+                        )}
+                      </TooltipContent>
+                    </Tooltip>
 
                     {/* Spacer keeps Start centered — dropped on very narrow screens to save room */}
                     <div

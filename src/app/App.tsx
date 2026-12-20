@@ -426,8 +426,9 @@ function AppShell() {
 }
 
 export default function App() {
+  const tooltipsEnabled = useStore((s) => s.settings.tooltipsEnabled !== false)
   return (
-    <TooltipProvider delayDuration={150}>
+    <TooltipProvider enabled={tooltipsEnabled}>
       <AppShell />
     </TooltipProvider>
   )

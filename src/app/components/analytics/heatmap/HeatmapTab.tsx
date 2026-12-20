@@ -20,6 +20,7 @@ import {
   type Bucket,
   type HeatCell,
 } from '../analytics-logic'
+import { useTooltipsEnabled } from '../../ui/tooltip'
 import { TabBody, TipCard } from '../analytics-ui'
 import {
   GRID_VARS,
@@ -67,7 +68,7 @@ function HeatmapTooltip({ hover }: { hover: HoverState }) {
     <div
       ref={ref}
       role="tooltip"
-      className="pointer-events-none fixed left-0 top-0 z-50 w-max max-w-[calc(100vw-16px)]"
+      className="pointer-events-none fixed left-0 top-0 z-9999 w-max max-w-[calc(100vw-16px)]"
       style={HIDDEN_STYLE}
     >
       <TipCard
@@ -255,6 +256,7 @@ function HeatmapStats({ stats, className }: { stats: HeatmapStat[]; className: s
 // ═════════════════════════════════════════════════════════════════════════════
 
 export function HeatmapTab({ bucket }: { bucket: Bucket }) {
+  const tooltipsEnabled = useTooltipsEnabled()
   const { height } = CHART[bucket]
   const layout = HEAT_LAYOUT[bucket]
   const today = useToday()
@@ -309,7 +311,7 @@ export function HeatmapTab({ bucket }: { bucket: Bucket }) {
         </div>
       </div>
 
-      {hover && <HeatmapTooltip hover={hover} />}
+      {hover && tooltipsEnabled && <HeatmapTooltip hover={hover} />}
     </TabBody>
   )
 }

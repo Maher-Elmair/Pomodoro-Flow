@@ -1,4 +1,5 @@
 import { useShallow } from 'zustand/react/shallow'
+import { useTooltipsEnabled } from './ui/tooltip'
 import {
   useCallback,
   useEffect,
@@ -227,6 +228,7 @@ export function BackgroundSounds() {
   // the viewport). It always sits at the same offset from the pointer. The position is written
   // straight to the DOM, so mouse moves never re-render. Keyboard focus shows it under the
   // focused element. Escape, scrolling and the wheel close it. Touch screens never show it.
+  const tooltipsEnabled = useTooltipsEnabled()
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -521,16 +523,17 @@ export function BackgroundSounds() {
       </div>
 
       {mounted &&
+        tooltipsEnabled &&
         createPortal(
           // Outer element = position only; inner = fade/scale (separate transforms).
           <div
             ref={tipRef}
             role="tooltip"
             aria-hidden={!hovered}
-            className="pointer-events-none fixed left-0 top-0 z-50 w-56 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden"
+            className="pointer-events-none fixed left-0 top-0 z-9999 w-56 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden"
           >
             <div
-              className={`origin-top-left rounded-xl border border-border bg-popover p-2.5 text-popover-foreground shadow-xl transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none ${
+              className={`origin-top-left rounded-lg border border-border bg-popover p-2.5 text-popover-foreground shadow-md transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none ${
                 hovered && tipItem ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
               }`}
             >

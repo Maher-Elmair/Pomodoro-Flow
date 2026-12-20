@@ -25,7 +25,7 @@ import {
 } from './ui/command'
 import { DialogClose } from './ui/dialog'
 import { Button } from './ui/button'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger, useTooltipsEnabled } from './ui/tooltip'
 import {
   Timer,
   Coffee,
@@ -171,6 +171,7 @@ export function CommandPalette() {
   const [capturing, setCapturing] = useState<ShortcutAction | null>(null)
 
   // ---------- Tooltip ----------
+  const tooltipsEnabled = useTooltipsEnabled()
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -457,31 +458,29 @@ export function CommandPalette() {
       {/* Custom close button with a tooltip. It sits above the input (z-10). DialogClose
           triggers onOpenChange(false). The dialog's built-in close button is hidden by
           hideBuiltInClose (CommandDialog has no prop for that). */}
-      <TooltipProvider delayDuration={200}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <DialogClose asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                ref={hideBuiltInClose}
-                data-custom-close
-                aria-label="Close (Esc)"
-                className="absolute inset-e-2 top-1 z-10 size-7 cursor-pointer rounded-full text-muted-foreground"
-              >
-                <X className="size-4" aria-hidden />
-              </Button>
-            </DialogClose>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" className="z-100 flex items-center gap-2">
-            <span>Close</span>
-            <kbd className="rounded border border-border/60 bg-muted/20 px-1.5 py-0.5 font-mono text-[10px] leading-none">
-              Esc
-            </kbd>
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DialogClose asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              ref={hideBuiltInClose}
+              data-custom-close
+              aria-label="Close (Esc)"
+              className="absolute inset-e-2 top-1 z-10 size-7 cursor-pointer rounded-full text-muted-foreground"
+            >
+              <X className="size-4" aria-hidden />
+            </Button>
+          </DialogClose>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="flex items-center gap-2">
+          <span>Close</span>
+          <kbd className="rounded border border-border/60 bg-muted/20 px-1.5 py-0.5 font-mono text-[10px] leading-none">
+            Esc
+          </kbd>
+        </TooltipContent>
+      </Tooltip>
 
       <div
         className="contents"
@@ -688,6 +687,7 @@ export function CommandPalette() {
       </div>
 
       {mounted &&
+        tooltipsEnabled &&
         createPortal(
           // Outer element = position only; inner = fade/scale (separate transforms).
           // z-100 keeps it above the dialog and its overlay.
@@ -695,10 +695,10 @@ export function CommandPalette() {
             ref={tipRef}
             role="tooltip"
             aria-hidden={!tipVisible}
-            className="pointer-events-none fixed left-0 top-0 z-100 w-56 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden"
+            className="pointer-events-none fixed left-0 top-0 z-9999 w-56 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden"
           >
             <div
-              className={`origin-top-left rounded-xl border border-border bg-popover p-2.5 text-popover-foreground shadow-xl transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none ${
+              className={`origin-top-left rounded-lg border border-border bg-popover p-2.5 text-popover-foreground shadow-md transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none ${
                 tipVisible && tipItem ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
               }`}
             >

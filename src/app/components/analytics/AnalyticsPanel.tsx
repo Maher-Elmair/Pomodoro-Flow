@@ -9,7 +9,7 @@ import { WeeklyTab } from './WeeklyTab'
 import { MonthlyTab } from './MonthlyTab'
 import { HistoryTab } from './HistoryTab'
 
-const handleTabChange = () => playUiSound('tabSwitch')
+const handleTabChange = () => playUiSound('click')
 
 export function AnalyticsPanel() {
   const [rootRef, bucket] = useBucket<HTMLDivElement>()

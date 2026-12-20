@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../ui/dialog'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { Button } from '../ui/button'
 import type { SignOutChoice } from '../../lib/cloud/sync'
 
@@ -79,28 +79,26 @@ export function SignOutDialog({
               Your cloud data is never deleted by signing out.
             </DialogDescription>
           </div>
-          <TooltipProvider delayDuration={200}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <DialogClose asChild>
-                  <button
-                    type="button"
-                    disabled={working}
-                    aria-label="Close (Esc)"
-                    className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-secondary text-muted-foreground transition-all hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden />
-                  </button>
-                </DialogClose>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" className="z-100 flex items-center gap-2">
-                <span>Close</span>
-                <kbd className="rounded border border-border/60 bg-muted/20 px-1.5 py-0.5 font-mono text-[10px] leading-none">
-                  Esc
-                </kbd>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DialogClose asChild>
+                <button
+                  type="button"
+                  disabled={working}
+                  aria-label="Close (Esc)"
+                  className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-secondary text-muted-foreground transition-all hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              </DialogClose>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="flex items-center gap-2">
+              <span>Close</span>
+              <kbd className="rounded border border-border/60 bg-muted/20 px-1.5 py-0.5 font-mono text-[10px] leading-none">
+                Esc
+              </kbd>
+            </TooltipContent>
+          </Tooltip>
         </DialogHeader>
 
         <div className="space-y-4 p-5">

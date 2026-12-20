@@ -13,6 +13,7 @@ export interface Settings {
   soundEnabled: boolean
   uiSoundsEnabled: boolean
   hoverSoundsEnabled: boolean
+  tooltipsEnabled: boolean
   requireTaskForSession: boolean
   theme: 'dark' | 'light' | 'system'
   dailyGoal: number
@@ -41,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   soundEnabled: true,
   uiSoundsEnabled: true,
   hoverSoundsEnabled: false,
+  tooltipsEnabled: true,
   requireTaskForSession: true,
   theme: 'dark',
   dailyGoal: 8,

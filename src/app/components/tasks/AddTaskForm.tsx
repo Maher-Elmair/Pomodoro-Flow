@@ -35,15 +35,14 @@ const EMPTY_DRAFT: TaskFormValues = {
 }
 
 /**
- * Sounds used by this form. Only 'hover', 'tabSwitch' and 'reset' are known
- * to exist in ../../lib/sounds, so those are used. Swap in other names from
- * the `SoundName` union if you want more variety.
+ * Sounds used by this form. They map to the shared UI sounds so the form
+ * sounds the same as the rest of the app.
  * (The sound for opening the form lives in TaskManager's "Add task" button.)
  */
 const SOUND = {
-  tap: 'tabSwitch', // select open/change, pomodoro +/-
-  add: 'tabSwitch', // task added successfully
-  cancel: 'reset', // cancel
+  tap: 'click', // select open/change, pomodoro +/-
+  add: 'click', // task added successfully
+  cancel: 'cancel', // cancel
 } as const
 
 /** Read a stored draft; invalid or corrupt drafts are discarded safely. */
@@ -194,7 +193,6 @@ function AddTaskFormImpl({ onAdd, onCancel, pomodoroDuration }: AddTaskFormProps
               playUiSound(SOUND.tap)
               setValue('priority', v as TaskPriority, { shouldDirty: true })
             }}
-            onOpenChange={(open) => open && playUiSound(SOUND.tap)}
           >
             <SelectTrigger
               className="h-8 w-full min-w-0 border-0 bg-secondary sm:w-32"
@@ -232,7 +230,6 @@ function AddTaskFormImpl({ onAdd, onCancel, pomodoroDuration }: AddTaskFormProps
                 shouldDirty: true,
               })
             }}
-            onOpenChange={(open) => open && playUiSound(SOUND.tap)}
           >
             <SelectTrigger
               className="h-8 w-full min-w-0 border-0 bg-secondary sm:w-36"

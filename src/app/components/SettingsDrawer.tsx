@@ -21,7 +21,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from './ui/sheet'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger, useTooltipsEnabled } from './ui/tooltip'
 import { Slider } from './ui/slider'
 import { Switch } from './ui/switch'
 import { Button } from './ui/button'
@@ -54,6 +54,8 @@ import {
   Database,
   Download,
   Upload,
+  MessageSquare,
+  Settings as SettingsIcon,
   MousePointerClick,
   X,
 } from 'lucide-react'
@@ -151,6 +153,7 @@ type SwitchKey =
   | 'soundEnabled'
   | 'uiSoundsEnabled'
   | 'hoverSoundsEnabled'
+  | 'tooltipsEnabled'
   | 'allowMultipleAmbientSounds'
 
 interface SwitchDef {
@@ -182,6 +185,12 @@ const AUTOMATION_SWITCHES: SwitchDef[] = [
     icon: Zap,
     label: 'Require active task',
     description: () => 'Ask to pick a task before starting a focus session',
+  },
+  {
+    key: 'tooltipsEnabled',
+    icon: MessageSquare,
+    label: 'Tooltips',
+    description: () => 'Show hints that follow the cursor when hovering controls',
   },
   {
     key: 'idleDetectionEnabled',
@@ -481,6 +490,7 @@ export function SettingsDrawer() {
       soundEnabled: true,
       uiSoundsEnabled: true,
       hoverSoundsEnabled: false,
+      tooltipsEnabled: true,
       requireTaskForSession: true,
       theme: 'dark',
       dailyGoal: 8,
@@ -541,6 +551,7 @@ export function SettingsDrawer() {
   // straight to the DOM, so mouse moves never re-render. Keyboard focus shows it under the
   // focused element. Scrolling and the wheel close it. Touch screens never show it.
   // (Escape is left alone: it closes the drawer.)
+  const tooltipsEnabled = useTooltipsEnabled()
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -749,36 +760,37 @@ export function SettingsDrawer() {
         {/* Custom close button with a tooltip. It sits above the scroll area (z-10) so it stays
             visible while the content scrolls. SheetClose triggers onOpenChange(false). The
             built-in close button of SheetContent is hidden by the class on SheetContent. */}
-        <TooltipProvider delayDuration={200}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <SheetClose asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  data-custom-close
-                  aria-label="Close (Esc)"
-                  className="absolute inset-e-3 top-2 z-10 size-8 cursor-pointer rounded-full text-muted-foreground sm:top-2.5"
-                >
-                  <X className="size-4" aria-hidden />
-                </Button>
-              </SheetClose>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" className="z-100 flex items-center gap-2">
-              <span>Close</span>
-              <kbd className="rounded border border-border/60 bg-muted/20 px-1.5 py-0.5 font-mono text-[10px] leading-none">
-                Esc
-              </kbd>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <SheetClose asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                data-custom-close
+                aria-label="Close (Esc)"
+                className="absolute inset-e-3 top-2 z-10 size-8 cursor-pointer rounded-full text-muted-foreground sm:top-2.5"
+              >
+                <X className="size-4" aria-hidden />
+              </Button>
+            </SheetClose>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" className="flex items-center gap-2">
+            <span>Close</span>
+            <kbd className="rounded border border-border/60 bg-muted/20 px-1.5 py-0.5 font-mono text-[10px] leading-none">
+              Esc
+            </kbd>
+          </TooltipContent>
+        </Tooltip>
 
         {/* Header. The right padding keeps the text clear of the close (X) button. */}
         <SheetHeader className="shrink-0 border-b border-border py-3 pl-4 pr-12 sm:py-4 sm:pl-5 sm:pr-14">
-          <SheetTitle className="truncate" style={{ fontSize: '1rem', fontWeight: 600 }}>
-            Settings
-          </SheetTitle>
+          <div className="flex items-center gap-2">
+            <SettingsIcon className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+            <SheetTitle className="truncate" style={{ fontSize: '1rem', fontWeight: 600 }}>
+              Settings
+            </SheetTitle>
+          </div>
           <SheetDescription
             className="line-clamp-2 text-muted-foreground"
             style={{ fontSize: '0.78rem' }}
@@ -1185,6 +1197,7 @@ export function SettingsDrawer() {
       </AlertDialog>
 
       {mounted &&
+        tooltipsEnabled &&
         createPortal(
           // Outer element = position only; inner = fade/scale (separate transforms).
           // z-100 keeps it above the drawer and its overlay.
@@ -1192,10 +1205,10 @@ export function SettingsDrawer() {
             ref={tipRef}
             role="tooltip"
             aria-hidden={!tipVisible}
-            className="pointer-events-none fixed left-0 top-0 z-100 w-56 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden"
+            className="pointer-events-none fixed left-0 top-0 z-9999 w-56 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden"
           >
             <div
-              className={`origin-top-left rounded-xl border border-border bg-popover p-2.5 text-popover-foreground shadow-xl transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none ${
+              className={`origin-top-left rounded-lg border border-border bg-popover p-2.5 text-popover-foreground shadow-md transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none ${
                 tipVisible && tipItem ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
               }`}
             >

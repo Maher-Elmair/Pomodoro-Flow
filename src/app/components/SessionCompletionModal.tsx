@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from './ui/dialog'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 import { Button } from './ui/button'
 import { useStore } from '../stores/useStore'
 import { motion, useReducedMotion } from 'motion/react'
@@ -69,28 +69,26 @@ export function SessionCompletionModal() {
           actionsRef.current?.querySelector<HTMLElement>('button')?.focus()
         }}
       >
-        <TooltipProvider delayDuration={200}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Close (Esc)"
-                onClick={handleClose}
-                className="text-muted-foreground absolute top-3 right-3 z-10 size-8 rounded-full"
-              >
-                <X className="size-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" className="flex items-center gap-2">
-              <span>Close</span>
-              <kbd className="border-border/60 bg-muted/20 rounded border px-1.5 py-0.5 font-mono text-[10px] leading-none">
-                Esc
-              </kbd>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Close (Esc)"
+              onClick={handleClose}
+              className="text-muted-foreground absolute top-3 right-3 z-10 size-8 rounded-full"
+            >
+              <X className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" className="flex items-center gap-2">
+            <span>Close</span>
+            <kbd className="border-border/60 bg-muted/20 rounded border px-1.5 py-0.5 font-mono text-[10px] leading-none">
+              Esc
+            </kbd>
+          </TooltipContent>
+        </Tooltip>
 
         {/* Header */}
         <div

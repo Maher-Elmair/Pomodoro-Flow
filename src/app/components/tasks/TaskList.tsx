@@ -66,7 +66,7 @@ function TaskListImpl({
     (event: DragEndEvent) => {
       const { active, over } = event
       if (!over || active.id === over.id) return
-      playUiSound('tabSwitch')
+      playUiSound('click')
       onMove(String(active.id), String(over.id))
       onCommitReorder()
     },

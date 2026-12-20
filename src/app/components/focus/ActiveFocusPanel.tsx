@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
+import { useTooltipsEnabled } from '../ui/tooltip'
 import { createPortal } from 'react-dom'
 import { useShallow } from 'zustand/react/shallow'
 import { Timer, Flag, Target } from 'lucide-react'
@@ -45,6 +46,7 @@ export function ActiveFocusPanel() {
   // One tooltip for the whole card, following the cursor (portal + position:fixed,
   // clamped to the viewport). Position is written straight to the DOM so mouse
   // moves never re-render the panel.
+  const tooltipsEnabled = useTooltipsEnabled()
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -186,12 +188,13 @@ export function ActiveFocusPanel() {
         </motion.div>
       </AnimatePresence>
       {mounted &&
+        tooltipsEnabled &&
         createPortal(
           <div
             ref={tipRef}
             role="tooltip"
             aria-hidden={!tipVisible}
-            className={`pointer-events-none fixed left-0 top-0 z-50 w-60 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden rounded-lg border border-border bg-popover px-3 py-2.5 text-popover-foreground shadow-lg transition-opacity duration-150 ${
+            className={`pointer-events-none fixed left-0 top-0 z-9999 w-60 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden rounded-lg border border-border bg-popover px-3 py-2.5 text-popover-foreground shadow-md transition-opacity duration-150 ${
               tipVisible ? 'opacity-100' : 'opacity-0'
             }`}
           >

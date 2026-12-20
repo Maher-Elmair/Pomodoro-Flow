@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from '../ui/dialog'
 import { useStore } from '../../stores/useStore'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 
 const TASKS_SECTION_ID = 'tasks-section'
 const HIGHLIGHT_CLASS = 'tasks-section-highlight'
@@ -44,7 +44,7 @@ export function NoTaskWarningModal() {
   }
 
   const handlePickTask = () => {
-    playUiSound('tabSwitch')
+    playUiSound('click')
     setNoTaskWarning(false)
     // Defer so the dialog can close before we scroll/focus.
     requestAnimationFrame(() => {
@@ -64,7 +64,7 @@ export function NoTaskWarningModal() {
   }
 
   const handleStartAnyway = () => {
-    playUiSound('tabSwitch')
+    playUiSound('click')
     setNoTaskWarning(false)
     useStore.setState({ sessionInProgress: true })
     setIsRunning(true)
@@ -81,31 +81,29 @@ export function NoTaskWarningModal() {
         }}
         className="max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-sm gap-4 overflow-y-auto p-4 sm:p-6 [&>button:last-child]:hidden"
       >
-        <TooltipProvider delayDuration={200}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Close (Esc)"
-                onClick={() => {
-                  playUiSound('reset')
-                  setNoTaskWarning(false)
-                }}
-                className="text-muted-foreground absolute top-2 right-2 size-8 rounded-full sm:top-3 sm:right-3"
-              >
-                <X className="size-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" className="flex items-center gap-2">
-              <span>Close</span>
-              <kbd className="border-border/60 bg-muted/20 rounded border px-1.5 py-0.5 font-mono text-[10px] leading-none">
-                Esc
-              </kbd>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Close (Esc)"
+              onClick={() => {
+                playUiSound('cancel')
+                setNoTaskWarning(false)
+              }}
+              className="text-muted-foreground absolute top-2 right-2 size-8 rounded-full sm:top-3 sm:right-3"
+            >
+              <X className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" className="flex items-center gap-2">
+            <span>Close</span>
+            <kbd className="border-border/60 bg-muted/20 rounded border px-1.5 py-0.5 font-mono text-[10px] leading-none">
+              Esc
+            </kbd>
+          </TooltipContent>
+        </Tooltip>
 
         <DialogHeader className="pr-8 text-left">
           <DialogTitle className="text-base sm:text-lg">Start without a task?</DialogTitle>

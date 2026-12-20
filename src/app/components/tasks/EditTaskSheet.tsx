@@ -11,7 +11,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '
 import { broadcastTimer } from '../../stores/slices/timerSlice'
 import { useStore, type Task, type TaskPriority, type TaskCategory } from '../../stores/useStore'
 import { CategoryLabel } from './CategoryLabel'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import {
   taskSchema,
   CATEGORY_META,
@@ -121,7 +121,7 @@ export function EditTaskSheet({ task, onClose }: { task: Task; onClose: () => vo
   const calculatedMins = estimated * pomodoroDuration
 
   const setEstimate = (n: number) => {
-    playUiSound('tabSwitch')
+    playUiSound('click')
     setValue('estimatedPomodoros', Math.min(MAX_POMODOROS, Math.max(MIN_POMODOROS, n)), {
       shouldDirty: true,
     })
@@ -129,7 +129,7 @@ export function EditTaskSheet({ task, onClose }: { task: Task; onClose: () => vo
 
   // Closing with unsaved edits asks first; Esc while asking goes back to editing.
   const requestClose = () => {
-    playUiSound('reset')
+    playUiSound('cancel')
     if (confirmDiscard) {
       setConfirmDiscard(false)
       return
@@ -139,7 +139,7 @@ export function EditTaskSheet({ task, onClose }: { task: Task; onClose: () => vo
   }
 
   const onSubmit = (data: TaskFormValues) => {
-    playUiSound('tabSwitch')
+    playUiSound('click')
     updateTask(task.id, {
       title: data.title,
       description: data.description,
@@ -200,28 +200,26 @@ export function EditTaskSheet({ task, onClose }: { task: Task; onClose: () => vo
               </p>
             </div>
 
-            <TooltipProvider delayDuration={200}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Close (Esc)"
-                    onClick={requestClose}
-                    className="text-muted-foreground -mt-1 -mr-1 size-8 shrink-0 rounded-full"
-                  >
-                    <X className="size-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" className="flex items-center gap-2">
-                  <span>Close</span>
-                  <kbd className="border-border/60 bg-muted/20 rounded border px-1.5 py-0.5 font-mono text-[10px] leading-none">
-                    Esc
-                  </kbd>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Close (Esc)"
+                  onClick={requestClose}
+                  className="text-muted-foreground -mt-1 -mr-1 size-8 shrink-0 rounded-full"
+                >
+                  <X className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="flex items-center gap-2">
+                <span>Close</span>
+                <kbd className="border-border/60 bg-muted/20 rounded border px-1.5 py-0.5 font-mono text-[10px] leading-none">
+                  Esc
+                </kbd>
+              </TooltipContent>
+            </Tooltip>
           </div>
         </SheetHeader>
 
@@ -301,7 +299,7 @@ export function EditTaskSheet({ task, onClose }: { task: Task; onClose: () => vo
                   <Select
                     value={priority}
                     onValueChange={(v) => {
-                      playUiSound('tabSwitch')
+                      playUiSound('click')
                       setValue('priority', v as TaskPriority, { shouldDirty: true })
                     }}
                   >
@@ -331,7 +329,7 @@ export function EditTaskSheet({ task, onClose }: { task: Task; onClose: () => vo
                   <Select
                     value={status}
                     onValueChange={(v) => {
-                      playUiSound('tabSwitch')
+                      playUiSound('click')
                       setValue('status', v as Task['status'], { shouldDirty: true })
                     }}
                   >
@@ -356,7 +354,7 @@ export function EditTaskSheet({ task, onClose }: { task: Task; onClose: () => vo
                 <Select
                   value={category ?? 'none'}
                   onValueChange={(v) => {
-                    playUiSound('tabSwitch')
+                    playUiSound('click')
                     setValue('category', v === 'none' ? null : (v as TaskCategory), {
                       shouldDirty: true,
                     })
@@ -465,7 +463,7 @@ export function EditTaskSheet({ task, onClose }: { task: Task; onClose: () => vo
                     className="flex-1"
                     autoFocus
                     onClick={() => {
-                      playUiSound('tabSwitch')
+                      playUiSound('click')
                       setConfirmDiscard(false)
                     }}
                   >
@@ -476,7 +474,7 @@ export function EditTaskSheet({ task, onClose }: { task: Task; onClose: () => vo
                     variant="destructive"
                     className="flex-1"
                     onClick={() => {
-                      playUiSound('reset')
+                      playUiSound('cancel')
                       onClose()
                     }}
                   >

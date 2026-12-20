@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { ArrowRightLeft, X } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog'
 import { broadcastTimer } from '../../stores/slices/timerSlice'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { Button } from '../ui/button'
 import { playUiSound } from '../../lib/sounds'
 import { useStore } from '../../stores/useStore'
@@ -37,12 +37,12 @@ export function TaskSwitchConfirmModal() {
   }
 
   const clear = () => {
-    playUiSound('reset')
+    playUiSound('cancel')
     setPendingTaskSwitch(null)
   }
 
   const switchTo = (id: string) => {
-    playUiSound('tabSwitch')
+    playUiSound('click')
     // Commit the switch without re-triggering the guard.
     useStore.setState({ activeTaskId: id, pendingTaskSwitch: null })
     broadcastTimer(useStore.getState() as never)
@@ -77,28 +77,26 @@ export function TaskSwitchConfirmModal() {
           primaryRef.current?.focus()
         }}
       >
-        <TooltipProvider delayDuration={200}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Close (Esc)"
-                onClick={clear}
-                className="text-muted-foreground absolute top-3 right-3 size-8 rounded-full"
-              >
-                <X className="size-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" className="flex items-center gap-2">
-              <span>Close</span>
-              <kbd className="border-border/60 bg-muted/20 rounded border px-1.5 py-0.5 font-mono text-[10px] leading-none">
-                Esc
-              </kbd>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Close (Esc)"
+              onClick={clear}
+              className="text-muted-foreground absolute top-3 right-3 size-8 rounded-full"
+            >
+              <X className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" className="flex items-center gap-2">
+            <span>Close</span>
+            <kbd className="border-border/60 bg-muted/20 rounded border px-1.5 py-0.5 font-mono text-[10px] leading-none">
+              Esc
+            </kbd>
+          </TooltipContent>
+        </Tooltip>
 
         {/* Header */}
         <div className="flex items-start gap-3 px-4 pt-5 pb-4 sm:px-6">

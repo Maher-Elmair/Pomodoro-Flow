@@ -3,8 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { Play, Pause, RotateCcw, Maximize2, Flame } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Button } from '../ui/button'
-import { Tip } from '../ui/tip'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
+import { Tooltip, TooltipContent, TooltipHotkey, TooltipTrigger } from '../ui/tooltip'
 import { useStore } from '../../stores/useStore'
 import { useRemaining } from '../../hooks/useRemaining'
 import { useStreak } from '../../hooks/useStreak'
@@ -300,30 +299,28 @@ export function PomodoroTimer() {
             {isPaused && ' · Paused'}
           </span>
           {activeTaskTitle && (
-            <TooltipProvider delayDuration={150}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="hidden max-w-[88%] cursor-default rounded-xl bg-(--mode-color)/12 px-[3.5cqw] py-[1cqw] text-center text-[clamp(0.5rem,4cqw,0.7rem)] leading-snug text-(--mode-color) line-clamp-2 wrap-break-word @[11rem]:block">
-                    {truncateText(activeTaskTitle, PILL_MAX_CHARS)}
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" className="max-w-56 px-3 py-2">
-                  <div className="flex items-start gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="mt-1 size-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: modeColor }}
-                    />
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-[0.65rem] text-muted-foreground">Active task</p>
-                      <p className="line-clamp-2 wrap-break-word text-xs font-medium leading-snug">
-                        {truncateText(activeTaskTitle, TOOLTIP_MAX_CHARS)}
-                      </p>
-                    </div>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="hidden max-w-[88%] cursor-default rounded-xl bg-(--mode-color)/12 px-[3.5cqw] py-[1cqw] text-center text-[clamp(0.5rem,4cqw,0.7rem)] leading-snug text-(--mode-color) line-clamp-2 wrap-break-word @[11rem]:block">
+                  {truncateText(activeTaskTitle, PILL_MAX_CHARS)}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                <div className="flex items-start gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="mt-1 size-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: modeColor }}
+                  />
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-[0.65rem] text-muted-foreground">Active task</p>
+                    <p className="line-clamp-2 wrap-break-word text-xs font-medium leading-snug">
+                      {truncateText(activeTaskTitle, TOOLTIP_MAX_CHARS)}
+                    </p>
                   </div>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+                </div>
+              </TooltipContent>
+            </Tooltip>
           )}
         </div>
       </div>
@@ -336,56 +333,71 @@ export function PomodoroTimer() {
       */}
       <div className="flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-3 @[20rem]:gap-x-3">
         <div className="flex">
-          <Tip label="Reset timer" hotkey="R">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Reset timer"
-              onClick={resetTimer}
-              className="size-9 shrink-0 cursor-pointer rounded-full text-muted-foreground transition-colors hover:bg-(--mode-color)/10 hover:text-(--mode-color) @[20rem]:size-10"
-            >
-              <RotateCcw className="size-4" />
-            </Button>
-          </Tip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Reset timer"
+                onClick={resetTimer}
+                className="size-9 shrink-0 cursor-pointer rounded-full text-muted-foreground transition-colors hover:bg-(--mode-color)/10 hover:text-(--mode-color) @[20rem]:size-10"
+              >
+                <RotateCcw className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              Reset timer <TooltipHotkey>R</TooltipHotkey>
+            </TooltipContent>
+          </Tooltip>
         </div>
 
         <div className="order-last flex basis-full justify-center @[15rem]:order-0 @[15rem]:basis-auto">
-          <Tip label={isRunning ? 'Pause' : 'Start'} hotkey="Space">
-            {/* min-w keeps the button the same width when the label switches Start <-> Pause. */}
-            <Button
-              size="lg"
-              aria-label={isRunning ? 'Pause' : 'Start'}
-              onClick={requestStart}
-              className="h-11 w-11 shrink-0 cursor-pointer rounded-full px-0 text-primary-foreground transition-[filter,transform] hover:brightness-110 active:scale-95 motion-reduce:transition-none @[12rem]:w-auto @[12rem]:min-w-32 @[12rem]:px-6 @[20rem]:h-12"
-              style={{ backgroundColor: modeColor }}
-            >
-              {isRunning ? (
-                <>
-                  <Pause className="size-4 @[12rem]:mr-2" />
-                  <span className="hidden @[12rem]:inline">Pause</span>
-                </>
-              ) : (
-                <>
-                  <Play className="size-4 @[12rem]:mr-2" />
-                  <span className="hidden @[12rem]:inline">Start</span>
-                </>
-              )}
-            </Button>
-          </Tip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              {/* min-w keeps the button the same width when the label switches Start <-> Pause. */}
+              <Button
+                size="lg"
+                aria-label={isRunning ? 'Pause' : 'Start'}
+                onClick={requestStart}
+                className="h-11 w-11 shrink-0 cursor-pointer rounded-full px-0 text-primary-foreground transition-[filter,transform] hover:brightness-110 active:scale-95 motion-reduce:transition-none @[12rem]:w-auto @[12rem]:min-w-32 @[12rem]:px-6 @[20rem]:h-12"
+                style={{ backgroundColor: modeColor }}
+              >
+                {isRunning ? (
+                  <>
+                    <Pause className="size-4 @[12rem]:mr-2" />
+                    <span className="hidden @[12rem]:inline">Pause</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="size-4 @[12rem]:mr-2" />
+                    <span className="hidden @[12rem]:inline">Start</span>
+                  </>
+                )}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              {isRunning ? 'Pause' : 'Start'} <TooltipHotkey>Space</TooltipHotkey>
+            </TooltipContent>
+          </Tooltip>
         </div>
 
         <div className="flex">
-          <Tip label="Focus mode" hotkey="F">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Focus mode"
-              onClick={() => setFocusMode(true)}
-              className="size-9 shrink-0 cursor-pointer rounded-full text-muted-foreground transition-colors hover:bg-(--mode-color)/10 hover:text-(--mode-color) @[20rem]:size-10"
-            >
-              <Maximize2 className="size-4" />
-            </Button>
-          </Tip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Focus mode"
+                onClick={() => setFocusMode(true)}
+                className="size-9 shrink-0 cursor-pointer rounded-full text-muted-foreground transition-colors hover:bg-(--mode-color)/10 hover:text-(--mode-color) @[20rem]:size-10"
+              >
+                <Maximize2 className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              Focus mode <TooltipHotkey>F</TooltipHotkey>
+            </TooltipContent>
+          </Tooltip>
         </div>
       </div>
 

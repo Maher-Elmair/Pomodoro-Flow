@@ -1,4 +1,5 @@
 import { dateKey } from '../domain/stats/stats.rules'
+import { useTooltipsEnabled } from './ui/tooltip'
 import { useStreak } from '../hooks/useStreak'
 import { useTodayStats } from '../hooks/useTodayStats'
 import { useShallow } from 'zustand/react/shallow'
@@ -72,6 +73,7 @@ export function TodaySummary() {
   // clamped to the viewport). Position is written straight to the DOM so mouse
   // moves never re-render the card.
   // false on the server / first render, true on the client (portal needs document).
+  const tooltipsEnabled = useTooltipsEnabled()
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -270,12 +272,13 @@ export function TodaySummary() {
       </div>
 
       {mounted &&
+        tooltipsEnabled &&
         createPortal(
           <div
             ref={tipRef}
             role="tooltip"
             aria-hidden={!hovered}
-            className={`pointer-events-none fixed left-0 top-0 z-50 w-56 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden rounded-lg border border-border bg-popover px-3 py-2.5 text-popover-foreground shadow-lg transition-opacity duration-150 ${
+            className={`pointer-events-none fixed left-0 top-0 z-9999 w-56 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden rounded-lg border border-border bg-popover px-3 py-2.5 text-popover-foreground shadow-md transition-opacity duration-150 ${
               hovered ? 'opacity-100' : 'opacity-0'
             }`}
           >

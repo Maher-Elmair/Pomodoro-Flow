@@ -127,6 +127,7 @@ async function pushSettingsOpImpl(userId: string, p: SettingsPayload): Promise<v
   const extra: Record<string, Json | undefined> = {
     uiSoundsEnabled: s.uiSoundsEnabled,
     hoverSoundsEnabled: s.hoverSoundsEnabled,
+    tooltipsEnabled: s.tooltipsEnabled,
     requireTaskForSession: s.requireTaskForSession,
     idleDetectionEnabled: s.idleDetectionEnabled,
     idleTimeoutMinutes: s.idleTimeoutMinutes,
@@ -207,6 +208,7 @@ export async function pullSettings(userId: string): Promise<PulledSettings | nul
     uiSoundsEnabled: (extra.uiSoundsEnabled as boolean) ?? DEFAULT_SETTINGS.uiSoundsEnabled,
     hoverSoundsEnabled:
       (extra.hoverSoundsEnabled as boolean) ?? DEFAULT_SETTINGS.hoverSoundsEnabled,
+    tooltipsEnabled: (extra.tooltipsEnabled as boolean) ?? DEFAULT_SETTINGS.tooltipsEnabled,
     requireTaskForSession:
       (extra.requireTaskForSession as boolean) ?? DEFAULT_SETTINGS.requireTaskForSession,
     idleDetectionEnabled:

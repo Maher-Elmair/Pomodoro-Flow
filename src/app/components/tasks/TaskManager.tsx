@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { Plus } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
 import { useStore, type Task } from '../../stores/useStore'
-import { Tip } from '../ui/tip'
+import { Tooltip, TooltipContent, TooltipHotkey, TooltipTrigger } from '../ui/tooltip'
 import { playUiSound } from '../../lib/sounds'
 import { AddTaskForm } from './AddTaskForm'
 import { EditTaskSheet } from './EditTaskSheet'
@@ -67,7 +67,7 @@ const FilterTabs = memo(function FilterTabs({ value, counts, onChange }: FilterT
             onClick={() => {
               if (selected) return
               onChange(f)
-              playUiSound('tabSwitch')
+              playUiSound('click')
             }}
             className={`focus-visible:ring-ring/50 flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[0.7rem] outline-none transition-colors focus-visible:ring-2 ${
               selected
@@ -92,29 +92,34 @@ const FilterTabs = memo(function FilterTabs({ value, counts, onChange }: FilterT
 
 function AddTaskButton({ onClick }: { onClick: () => void }) {
   return (
-    <Tip label="New task" hotkey="N">
-      <motion.button
-        type="button"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        whileHover={{ scale: 1.01, y: -1 }}
-        whileTap={{ scale: 0.985 }}
-        onHoverStart={() => playUiSound('hover')}
-        onClick={onClick}
-        aria-keyshortcuts="N"
-        className="border-border text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary focus-visible:ring-ring/50 flex w-full cursor-pointer items-center gap-2 rounded-xl border border-dashed px-3 py-2.5 text-left outline-none transition-colors focus-visible:ring-2"
-      >
-        <Plus className="size-4 shrink-0" aria-hidden />
-        <span className="text-sm">Add task</span>
-        {/* Keyboard hint is meaningless on touch-only screens, so it's hidden below `sm`. */}
-        <kbd
-          aria-hidden
-          className="border-border bg-secondary text-muted-foreground ml-auto hidden rounded border px-1.5 py-0.5 font-mono text-[0.65rem] sm:inline-block"
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <motion.button
+          type="button"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          whileHover={{ scale: 1.01, y: -1 }}
+          whileTap={{ scale: 0.985 }}
+          onHoverStart={() => playUiSound('hover')}
+          onClick={onClick}
+          aria-keyshortcuts="N"
+          className="border-border text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary focus-visible:ring-ring/50 flex w-full cursor-pointer items-center gap-2 rounded-xl border border-dashed px-3 py-2.5 text-left outline-none transition-colors focus-visible:ring-2"
         >
-          N
-        </kbd>
-      </motion.button>
-    </Tip>
+          <Plus className="size-4 shrink-0" aria-hidden />
+          <span className="text-sm">Add task</span>
+          {/* Keyboard hint is meaningless on touch-only screens, so it's hidden below `sm`. */}
+          <kbd
+            aria-hidden
+            className="border-border bg-secondary text-muted-foreground ml-auto hidden rounded border px-1.5 py-0.5 font-mono text-[0.65rem] sm:inline-block"
+          >
+            N
+          </kbd>
+        </motion.button>
+      </TooltipTrigger>
+      <TooltipContent>
+        New task <TooltipHotkey>N</TooltipHotkey>
+      </TooltipContent>
+    </Tooltip>
   )
 }
 
@@ -187,7 +192,7 @@ export function TaskManager() {
 
   useEffect(() => {
     const open = () => {
-      playUiSound('tabSwitch')
+      playUiSound('click')
       setShowAdd(true)
     }
     document.addEventListener(OPEN_ADD_TASK_EVENT, open)
@@ -218,7 +223,7 @@ export function TaskManager() {
   const handleEdit = useCallback((task: Task) => setEditingTaskId(task.id), [])
   const handleCloseEdit = useCallback(() => setEditingTaskId(null), [])
   const handleOpenAdd = useCallback(() => {
-    playUiSound('tabSwitch')
+    playUiSound('click')
     setShowAdd(true)
   }, [])
   const handleCancelAdd = useCallback(() => setShowAdd(false), [])

@@ -13,8 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '../ui/sheet'
-import { Tip } from '../ui/tip'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { QuoteForm } from './QuoteForm'
 import {
   CHIP_NEUTRAL,
@@ -428,30 +427,28 @@ export function QuotesSheet({ open, onOpenChange, onSelectQuote }: QuotesSheetPr
 
         {/* Custom close button with a tooltip. SheetClose triggers onOpenChange(false),
             so the click sound and state reset from handleOpenChange still run. */}
-        <TooltipProvider delayDuration={200}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <SheetClose asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  data-custom-close
-                  aria-label="Close (Esc)"
-                  className="absolute inset-e-4 top-3.5 z-10 size-8 cursor-pointer rounded-full text-muted-foreground"
-                >
-                  <X className="size-4" aria-hidden />
-                </Button>
-              </SheetClose>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" className="flex items-center gap-2">
-              <span>Close</span>
-              <kbd className="rounded border border-border/60 bg-muted/20 px-1.5 py-0.5 font-mono text-[10px] leading-none">
-                Esc
-              </kbd>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <SheetClose asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                data-custom-close
+                aria-label="Close (Esc)"
+                className="absolute inset-e-4 top-3.5 z-10 size-8 cursor-pointer rounded-full text-muted-foreground"
+              >
+                <X className="size-4" aria-hidden />
+              </Button>
+            </SheetClose>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" className="flex items-center gap-2">
+            <span>Close</span>
+            <kbd className="rounded border border-border/60 bg-muted/20 px-1.5 py-0.5 font-mono text-[10px] leading-none">
+              Esc
+            </kbd>
+          </TooltipContent>
+        </Tooltip>
       </SheetContent>
     </Sheet>
   )
@@ -469,22 +466,25 @@ type RowActionProps = {
 // The `!` makes the svg size win over the `[&_svg]:size-4` that the shadcn Button sets.
 function RowAction({ label, onClick, pressed, destructive, children }: RowActionProps) {
   return (
-    <Tip label={label}>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={label}
-        aria-pressed={pressed}
-        onClick={onClick}
-        className={`size-10 shrink-0 cursor-pointer sm:size-8 [&_svg]:size-5! sm:[&_svg]:size-4! ${
-          destructive
-            ? 'text-muted-foreground hover:bg-destructive/10 hover:text-destructive'
-            : 'text-muted-foreground hover:text-foreground'
-        }`}
-      >
-        {children}
-      </Button>
-    </Tip>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={label}
+          aria-pressed={pressed}
+          onClick={onClick}
+          className={`size-10 shrink-0 cursor-pointer sm:size-8 [&_svg]:size-5! sm:[&_svg]:size-4! ${
+            destructive
+              ? 'text-muted-foreground hover:bg-destructive/10 hover:text-destructive'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   )
 }

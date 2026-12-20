@@ -150,14 +150,7 @@ function Tip({
   return (
     <Tooltip open={open && !paused} onOpenChange={setOpen}>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent
-        side={side}
-        align={align}
-        sideOffset={6}
-        collisionPadding={12}
-        // Never wider than the viewport, never wider than 20rem.
-        className={`max-w-[min(20rem,calc(100vw-1.5rem))] ${className}`}
-      >
+      <TooltipContent side={side} align={align} className={className}>
         {label}
       </TooltipContent>
     </Tooltip>
@@ -277,7 +270,6 @@ function TaskMenu({
     <DropdownMenu
       open={open}
       onOpenChange={(o) => {
-        if (o) playUiSound('tabSwitch')
         onOpenChange(o)
       }}
     >
@@ -311,7 +303,7 @@ function TaskMenu({
           <>
             <DropdownMenuItem
               onClick={() => {
-                playUiSound('tabSwitch')
+                playUiSound('click')
                 onRestore(task.id)
               }}
             >
@@ -321,7 +313,7 @@ function TaskMenu({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => {
-                playUiSound('reset')
+                playUiSound('cancel')
                 onDelete(task.id)
               }}
               className={destructive}
@@ -334,7 +326,7 @@ function TaskMenu({
           <>
             <DropdownMenuItem
               onSelect={() => {
-                playUiSound('tabSwitch')
+                playUiSound('click')
                 skipFocusRestore.current = true
                 onEdit(task)
               }}
@@ -344,7 +336,7 @@ function TaskMenu({
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => {
-                playUiSound('tabSwitch')
+                playUiSound('click')
                 onToggleComplete(task)
               }}
             >
@@ -353,7 +345,7 @@ function TaskMenu({
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => {
-                playUiSound('tabSwitch')
+                playUiSound('click')
                 onArchive(task.id)
               }}
             >
@@ -363,7 +355,7 @@ function TaskMenu({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => {
-                playUiSound('reset')
+                playUiSound('cancel')
                 onDelete(task.id)
               }}
               className={destructive}
@@ -441,7 +433,7 @@ function TaskItemImpl({
   const handleClick = useCallback(() => {
     if (isDragging) return
     if (isInactive) return
-    playUiSound('tabSwitch')
+    playUiSound('click')
     onSetActive(task.id)
   }, [isDragging, isInactive, onSetActive, task.id])
 
@@ -461,7 +453,7 @@ function TaskItemImpl({
     (e: MouseEvent) => {
       e.stopPropagation()
       if (isDragging) return
-      playUiSound('tabSwitch')
+      playUiSound('click')
       onToggleComplete(task)
     },
     [isDragging, onToggleComplete, task],

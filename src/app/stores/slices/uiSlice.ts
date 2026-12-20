@@ -82,7 +82,7 @@ export const createUISlice: StateCreator<RootState, [], [], UISlice> = (set, get
   },
   setSettingsOpen: (isSettingsOpen) => {
     set({ isSettingsOpen })
-    playSound(isSettingsOpen ? 'tabSwitch' : 'click')
+    playSound('click')
   },
   setCompletionModal: (completionModal) => set({ completionModal }),
   setCommandPaletteOpen: (isCommandPaletteOpen) => set({ isCommandPaletteOpen }),

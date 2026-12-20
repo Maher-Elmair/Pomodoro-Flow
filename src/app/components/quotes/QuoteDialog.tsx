@@ -21,7 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../ui/dialog'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { QuoteForm } from './QuoteForm'
 import { QuoteAdvancedSettings } from './QuoteAdvancedSettings'
 import {
@@ -422,30 +422,28 @@ export function QuoteDialog({
         {/* Custom close button with a tooltip. It sits above the scroll area (z-10) so it stays
             visible while the content scrolls. DialogClose triggers onOpenChange(false), so the
             click sound from handleOpenChange still plays. */}
-        <TooltipProvider delayDuration={200}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <DialogClose asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  data-custom-close
-                  aria-label="Close (Esc)"
-                  className="absolute inset-e-3 top-2 z-10 size-8 cursor-pointer rounded-full text-muted-foreground sm:top-2.5"
-                >
-                  <X className="size-4" aria-hidden />
-                </Button>
-              </DialogClose>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" className="flex items-center gap-2">
-              <span>Close</span>
-              <kbd className="rounded border border-border/60 bg-muted/20 px-1.5 py-0.5 font-mono text-[10px] leading-none">
-                Esc
-              </kbd>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DialogClose asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                data-custom-close
+                aria-label="Close (Esc)"
+                className="absolute inset-e-3 top-2 z-10 size-8 cursor-pointer rounded-full text-muted-foreground sm:top-2.5"
+              >
+                <X className="size-4" aria-hidden />
+              </Button>
+            </DialogClose>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" className="flex items-center gap-2">
+            <span>Close</span>
+            <kbd className="rounded border border-border/60 bg-muted/20 px-1.5 py-0.5 font-mono text-[10px] leading-none">
+              Esc
+            </kbd>
+          </TooltipContent>
+        </Tooltip>
       </DialogContent>
     </Dialog>
   )

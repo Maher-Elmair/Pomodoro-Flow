@@ -58,6 +58,7 @@ export const backupSettingsSchema = z
     soundEnabled: z.boolean(),
     uiSoundsEnabled: z.boolean(),
     hoverSoundsEnabled: z.boolean(),
+    tooltipsEnabled: z.boolean(),
     requireTaskForSession: z.boolean(),
     theme: z.enum(['dark', 'light', 'system']),
     dailyGoal: z.number(),

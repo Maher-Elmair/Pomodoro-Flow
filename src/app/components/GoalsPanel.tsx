@@ -1,4 +1,5 @@
 import { dateKey } from '../domain/stats/stats.rules'
+import { useTooltipsEnabled } from './ui/tooltip'
 import { useShallow } from 'zustand/react/shallow'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ComponentType, MouseEvent as ReactMouseEvent } from 'react'
@@ -231,7 +232,7 @@ function GoalRow({
   const startHold = (delta: number) => {
     stopHold()
     if (!step(delta)) {
-      playUiSound('reset') // already at the min / max
+      playUiSound('cancel') // already at the min / max
       return
     }
     playUiSound('click') // once per press; the fast repeat while holding stays silent
@@ -263,7 +264,7 @@ function GoalRow({
       flashSaved()
     } else if (!save && dirty) {
       // Only discarding a real change makes a sound; closing an untouched editor is silent.
-      playUiSound('reset')
+      playUiSound('cancel')
     }
     setEditing(false)
     if (hideTip) onHoverEnd?.()
@@ -272,7 +273,7 @@ function GoalRow({
   // Keyboard save (Enter): stays open when the value is invalid.
   const submit = () => {
     if (invalid) {
-      playUiSound('reset')
+      playUiSound('cancel')
       return
     }
     finish(true)
@@ -312,6 +313,8 @@ function GoalRow({
       <button
         type="button"
         tabIndex={-1}
+        // The press sound is played on pointer down; the click after release stays silent.
+        data-silent
         data-tip-zone={dir < 0 ? 'decrease' : 'increase'}
         aria-label={dir < 0 ? 'Decrease target' : 'Increase target'}
         aria-disabled={atLimit}
@@ -475,7 +478,7 @@ function GoalRow({
                   aria-disabled={!dirty}
                   onMouseDown={keepFocus}
                   onClick={() => {
-                    if (invalid) playUiSound('reset')
+                    if (invalid) playUiSound('cancel')
                     else if (dirty) finish(true)
                   }}
                   className={[
@@ -679,6 +682,7 @@ export function GoalsPanel() {
   /* ---- Single shared tooltip that follows the cursor ----
      (portal + position:fixed, clamped to the viewport). Position is written
      straight to the DOM so mouse moves never re-render the panel. */
+  const tooltipsEnabled = useTooltipsEnabled()
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -765,12 +769,13 @@ export function GoalsPanel() {
       </div>
 
       {mounted &&
+        tooltipsEnabled &&
         createPortal(
           <div
             ref={tipRef}
             role="tooltip"
             aria-hidden={!hovered}
-            className={`pointer-events-none fixed left-0 top-0 z-50 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden rounded-lg border border-border bg-popover px-3 py-2.5 text-popover-foreground shadow-lg transition-opacity duration-150 ${
+            className={`pointer-events-none fixed left-0 top-0 z-9999 max-w-[calc(100vw-1.5rem)] [@media(hover:none)]:hidden rounded-lg border border-border bg-popover px-3 py-2.5 text-popover-foreground shadow-md transition-opacity duration-150 ${
               isCard ? 'w-60' : 'w-max max-w-56'
             } ${hovered ? 'opacity-100' : 'opacity-0'}`}
           >
