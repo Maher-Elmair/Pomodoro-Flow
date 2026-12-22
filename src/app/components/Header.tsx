@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import { useShallow } from 'zustand/react/shallow'
 import { Sun, Moon, Bell, Settings, Maximize2, LayoutGrid, X, type LucideIcon } from 'lucide-react'
@@ -10,6 +10,7 @@ import { playUiSound } from '../lib/sounds'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { useSyncStatus } from '../hooks/useSyncStatus'
 import { syncDotClass } from './account/syncDot'
+import type { HeaderPosition } from '../domain/pomodoro/timer.types'
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Constants
@@ -19,6 +20,100 @@ import { syncDotClass } from './account/syncDot'
 const ICON_BUTTON_CLASS =
   'h-8 w-8 cursor-pointer rounded-lg text-muted-foreground hover:text-foreground 2xl:h-9 2xl:w-9'
 const ICON_CLASS = 'h-4 w-4 2xl:h-4.5 2xl:w-4.5'
+
+/**
+ * Padding the page needs so the docked header never covers content. The top header is
+ * sticky (it already takes space), the others are fixed. Below sm the bottom bar is always
+ * used and the page already has its own bottom padding. A floating header needs nothing.
+ */
+export function headerLayoutClass(position: HeaderPosition, floating: boolean): string {
+  if (floating) return ''
+  switch (position) {
+    case 'left':
+      return 'sm:pl-16 2xl:pl-18'
+    case 'right':
+      return 'sm:pr-16 2xl:pr-18'
+    case 'bottom':
+      return 'sm:pb-14 2xl:pb-16'
+    default:
+      return ''
+  }
+}
+
+// ─── Floating button geometry ───────────────────────────────────────────────
+const FLOAT_STORAGE_KEY = 'pomodoroflow-floating-header'
+/** Distance kept between the button and the screen edges, also used for the corner spots. */
+const FLOAT_MARGIN = 16
+/** Pixels the pointer must travel before a press becomes a drag instead of a click. */
+const FLOAT_DRAG_THRESHOLD = 6
+/** Height a vertical action panel needs next to the button. */
+const FLOAT_PANEL_LENGTH = 270
+/** How far ahead (ms) the release velocity is projected, so a quick flick reaches the far corner. */
+const FLOAT_FLICK_MS = 120
+
+type FloatCorner = 'tl' | 'tr' | 'bl' | 'br'
+const FLOAT_CORNERS: readonly FloatCorner[] = ['tl', 'tr', 'bl', 'br']
+
+function subscribeViewport(onChange: () => void) {
+  window.addEventListener('resize', onChange)
+  return () => window.removeEventListener('resize', onChange)
+}
+const getViewportKey = () => `${window.innerWidth}x${window.innerHeight}`
+
+interface FloatSaved {
+  /** The header position setting the corner was chosen under; a different preset resets it. */
+  preset: HeaderPosition
+  corner: FloatCorner
+}
+
+function readFloatSaved(preset: HeaderPosition): FloatSaved | null {
+  try {
+    const raw = localStorage.getItem(FLOAT_STORAGE_KEY)
+    if (!raw) return null
+    const v = JSON.parse(raw) as Partial<FloatSaved>
+    if (v.preset !== preset || !FLOAT_CORNERS.includes(v.corner as FloatCorner)) return null
+    return { preset, corner: v.corner as FloatCorner }
+  } catch {
+    return null
+  }
+}
+
+function writeFloatSaved(value: FloatSaved | null) {
+  try {
+    if (value) localStorage.setItem(FLOAT_STORAGE_KEY, JSON.stringify(value))
+    else localStorage.removeItem(FLOAT_STORAGE_KEY)
+  } catch {
+    // Storage can be unavailable (private mode); the corner is then simply not remembered.
+  }
+}
+
+/** Corner used until the user picks one: it follows the header position setting. */
+function defaultFloatCorner(preset: HeaderPosition, vw: number): FloatCorner {
+  if (vw < 640) return 'br'
+  switch (preset) {
+    case 'left':
+      return 'bl'
+    case 'bottom':
+    case 'right':
+      return 'br'
+    default:
+      return 'tr'
+  }
+}
+
+/** Top-left pixel of the button when it rests in `corner`. */
+function floatCornerPos(corner: FloatCorner, vw: number, vh: number, size: number) {
+  return {
+    x:
+      corner === 'tl' || corner === 'bl'
+        ? FLOAT_MARGIN
+        : Math.max(FLOAT_MARGIN, vw - size - FLOAT_MARGIN),
+    y:
+      corner === 'tl' || corner === 'tr'
+        ? FLOAT_MARGIN
+        : Math.max(FLOAT_MARGIN, vh - size - FLOAT_MARGIN),
+  }
+}
 
 const MOBILE_ACTIONS_ID = 'header-mobile-actions'
 
@@ -177,6 +272,58 @@ export function Header() {
   const { status, pending } = useSyncStatus()
 
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [floatOpen, setFloatOpen] = useState(false)
+  const floatRef = useRef<HTMLDivElement>(null)
+  const viewportKey = useSyncExternalStore(subscribeViewport, getViewportKey, () => '0x0')
+  const viewport = { w: Number(viewportKey.split('x')[0]), h: Number(viewportKey.split('x')[1]) }
+  const [floatCorner, setFloatCorner] = useState<FloatCorner | null>(null)
+  // True once the user moved the button, so the glide to a corner is animated (but the first
+  // placement on load is not).
+  const [snapping, setSnapping] = useState(false)
+  // Live position while dragging (px of the button's top-left corner).
+  const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null)
+  const dragRef = useRef<{
+    startX: number
+    startY: number
+    originX: number
+    originY: number
+    moved: boolean
+    lastX: number
+    lastY: number
+    lastT: number
+    vx: number
+    vy: number
+  } | null>(null)
+  const suppressClickRef = useRef(false)
+
+  const position = settings.headerPosition ?? 'top'
+  const floating = settings.headerFloating === true
+
+  // Load the remembered spot; choosing another header position resets it (see readFloatSaved).
+  useEffect(() => {
+    if (!floating) return
+    const id = requestAnimationFrame(() => setFloatCorner(readFloatSaved(position)?.corner ?? null))
+    return () => cancelAnimationFrame(id)
+  }, [floating, position])
+
+  // Floating menu: Escape or a press outside collapses it.
+  useEffect(() => {
+    if (!floatOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFloatOpen(false)
+    }
+    const onDown = (e: PointerEvent) => {
+      if (floatRef.current && e.target instanceof Node && !floatRef.current.contains(e.target)) {
+        setFloatOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onDown, true)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onDown, true)
+    }
+  }, [floatOpen])
 
   // Escape collapses the bottom bar.
   useEffect(() => {
@@ -292,120 +439,361 @@ export function Header() {
     />
   )
 
-  return (
+  // ─── Pieces shared by every docked or floating layout ───────────────────────
+  const iconButtons = (buttonClass: string, iconClass: string, badgeClass: string) => (
     <>
-      {/* ═══ Top header: sm and up ═══════════════════════════════════════════ */}
-      <header className="sticky top-0 z-40 hidden w-full border-b border-border bg-background/80 backdrop-blur-md sm:block">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="flex h-14 items-center justify-between gap-2 2xl:h-16">
-            <div className="flex min-w-0 items-center gap-2.5">
-              {brandLogo('h-7 w-7 2xl:h-8 2xl:w-8')}
-              <span className="truncate text-base font-semibold tracking-tight text-foreground 2xl:text-lg">
-                PomodoroFlow
-              </span>
-            </div>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Focus Mode"
+            onClick={() => {
+              setFloatOpen(false)
+              openFocus()
+            }}
+            className={buttonClass}
+          >
+            <Maximize2 className={iconClass} />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          Focus Mode <TooltipHotkey>F</TooltipHotkey>
+        </TooltipContent>
+      </Tooltip>
 
-            <div className="flex shrink-0 items-center gap-1">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Focus Mode"
-                    onClick={openFocus}
-                    className={ICON_BUTTON_CLASS}
-                  >
-                    <Maximize2 className={ICON_CLASS} />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  Focus Mode <TooltipHotkey>F</TooltipHotkey>
-                </TooltipContent>
-              </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+            onClick={() => {
+              setFloatOpen(false)
+              openNotifications()
+            }}
+            className={`${buttonClass} relative`}
+          >
+            <Bell className={iconClass} />
+            <UnreadBadge count={unreadCount} className={badgeClass} />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          Notifications <TooltipHotkey>O</TooltipHotkey>
+        </TooltipContent>
+      </Tooltip>
 
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={
-                      unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'
-                    }
-                    onClick={openNotifications}
-                    className={`${ICON_BUTTON_CLASS} relative`}
-                  >
-                    <Bell className={ICON_CLASS} />
-                    <UnreadBadge
-                      count={unreadCount}
-                      className="right-1 top-1 2xl:right-1.5 2xl:top-1.5"
-                    />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  Notifications <TooltipHotkey>O</TooltipHotkey>
-                </TooltipContent>
-              </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={themeLabel}
+            onClick={toggleTheme}
+            className={buttonClass}
+          >
+            {isDark ? <Sun className={iconClass} /> : <Moon className={iconClass} />}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          {themeLabel} <TooltipHotkey>T</TooltipHotkey>
+        </TooltipContent>
+      </Tooltip>
 
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={themeLabel}
-                    onClick={toggleTheme}
-                    className={ICON_BUTTON_CLASS}
-                  >
-                    {isDark ? <Sun className={ICON_CLASS} /> : <Moon className={ICON_CLASS} />}
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  {themeLabel} <TooltipHotkey>T</TooltipHotkey>
-                </TooltipContent>
-              </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Settings"
+            onClick={() => {
+              setFloatOpen(false)
+              openSettings()
+            }}
+            className={buttonClass}
+          >
+            <Settings className={iconClass} />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          Settings <TooltipHotkey>S</TooltipHotkey>
+        </TooltipContent>
+      </Tooltip>
+    </>
+  )
 
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Settings"
-                    onClick={openSettings}
-                    className={ICON_BUTTON_CLASS}
-                  >
-                    <Settings className={ICON_CLASS} />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  Settings <TooltipHotkey>S</TooltipHotkey>
-                </TooltipContent>
-              </Tooltip>
+  const accountButton = (sizeClass: string, wrapperClass = '') => (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <div className={wrapperClass}>
+          <AccountButton
+            signedIn={!!user}
+            avatarUrl={avatarUrl}
+            initials={initials}
+            status={status}
+            pending={pending}
+            onClick={() => {
+              setFloatOpen(false)
+              openAccount()
+            }}
+            className={sizeClass}
+          />
+        </div>
+      </TooltipTrigger>
+      <TooltipContent>
+        Account <TooltipHotkey>A</TooltipHotkey>
+      </TooltipContent>
+    </Tooltip>
+  )
 
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="ml-1">
-                    <AccountButton
-                      signedIn={!!user}
-                      avatarUrl={avatarUrl}
-                      initials={initials}
-                      status={status}
-                      pending={pending}
-                      onClick={openAccount}
-                      className="h-7 w-7 text-[0.65rem] 2xl:h-8 2xl:w-8 2xl:text-xs"
-                    />
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  Account <TooltipHotkey>A</TooltipHotkey>
-                </TooltipContent>
-              </Tooltip>
-            </div>
+  // Top and bottom headers share one markup; only the edge they stick to differs.
+  const barHeader = (
+    <header
+      className={`z-40 hidden w-full border-border bg-background/80 backdrop-blur-md sm:block ${
+        position === 'bottom' ? 'fixed inset-x-0 bottom-0 border-t' : 'sticky top-0 border-b'
+      }`}
+    >
+      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+        <div className="flex h-14 items-center justify-between gap-2 2xl:h-16">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {brandLogo('h-7 w-7 2xl:h-8 2xl:w-8')}
+            <span className="truncate text-base font-semibold tracking-tight text-foreground 2xl:text-lg">
+              PomodoroFlow
+            </span>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1">
+            {iconButtons(ICON_BUTTON_CLASS, ICON_CLASS, 'right-1 top-1 2xl:right-1.5 2xl:top-1.5')}
+            {accountButton('h-7 w-7 text-[0.65rem] 2xl:h-8 2xl:w-8 2xl:text-xs', 'ml-1')}
           </div>
         </div>
-      </header>
+      </div>
+    </header>
+  )
+
+  // Left and right: a slim vertical rail. Logo on top, actions in the middle, account below.
+  const sideRail = (
+    <aside
+      aria-label="Main"
+      className={`fixed inset-y-0 z-40 hidden w-16 flex-col items-center gap-1 border-border bg-background/80 py-3 backdrop-blur-md sm:flex 2xl:w-18 ${
+        position === 'left' ? 'left-0 border-r' : 'right-0 border-l'
+      }`}
+    >
+      <div className="mb-2">{brandLogo('h-8 w-8 2xl:h-9 2xl:w-9')}</div>
+      <span className="sr-only">PomodoroFlow</span>
+      {iconButtons(ICON_BUTTON_CLASS, ICON_CLASS, 'right-1 top-1 2xl:right-1.5 2xl:top-1.5')}
+      <div className="mt-auto">{accountButton('h-8 w-8 text-xs 2xl:h-9 2xl:w-9')}</div>
+    </aside>
+  )
+
+  // Floating: a round button with the logo that can be dragged anywhere. Hover shows the name,
+  // a press shows the actions. Everything is positioned from the button's own spot, so the
+  // button never jumps when the panel opens.
+  const floatSize = viewport.w >= 1536 ? 48 : 44
+  const clampFloat = (x: number, y: number) => ({
+    x: Math.min(
+      Math.max(x, FLOAT_MARGIN),
+      Math.max(FLOAT_MARGIN, viewport.w - floatSize - FLOAT_MARGIN),
+    ),
+    y: Math.min(
+      Math.max(y, FLOAT_MARGIN),
+      Math.max(FLOAT_MARGIN, viewport.h - floatSize - FLOAT_MARGIN),
+    ),
+  })
+  const restCorner = floatCorner ?? defaultFloatCorner(position, viewport.w)
+  // While dragging the button follows the pointer; at rest it always sits in a corner.
+  const floatPos = dragPos ?? floatCornerPos(restCorner, viewport.w, viewport.h, floatSize)
+
+  const commitCorner = (corner: FloatCorner) => {
+    writeFloatSaved({ preset: position, corner })
+    setSnapping(true)
+    setFloatCorner(corner)
+  }
+  /** Corner closest to a point (the centre of the button, possibly projected by its velocity). */
+  const nearestCorner = (cx: number, cy: number): FloatCorner => {
+    const left = cx < viewport.w / 2
+    const top = cy < viewport.h / 2
+    return top ? (left ? 'tl' : 'tr') : left ? 'bl' : 'br'
+  }
+
+  // Open the panel toward the side with room; use a row when neither vertical side is tall enough.
+  const spaceAbove = floatPos.y
+  const spaceBelow = viewport.h - (floatPos.y + floatSize)
+  const spaceLeft = floatPos.x
+  const spaceRight = viewport.w - (floatPos.x + floatSize)
+  const verticalPanel = Math.max(spaceAbove, spaceBelow) >= FLOAT_PANEL_LENGTH
+  const panelClass = verticalPanel
+    ? spaceBelow >= spaceAbove
+      ? 'top-full mt-2 left-1/2 -translate-x-1/2 flex-col'
+      : 'bottom-full mb-2 left-1/2 -translate-x-1/2 flex-col'
+    : spaceRight >= spaceLeft
+      ? 'left-full ml-2 top-1/2 -translate-y-1/2 flex-row'
+      : 'right-full mr-2 top-1/2 -translate-y-1/2 flex-row'
+  // The name chip goes toward the horizontal side with room.
+  const labelOnLeft = spaceLeft >= spaceRight
+
+  const onFloatPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return
+    setSnapping(false)
+    dragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: floatPos.x,
+      originY: floatPos.y,
+      moved: false,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      lastT: e.timeStamp,
+      vx: 0,
+      vy: 0,
+    }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  const onFloatPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = dragRef.current
+    if (!d) return
+    const dx = e.clientX - d.startX
+    const dy = e.clientY - d.startY
+    if (!d.moved && Math.hypot(dx, dy) < FLOAT_DRAG_THRESHOLD) return
+    if (!d.moved) {
+      d.moved = true
+      setFloatOpen(false)
+    }
+    // Smoothed pointer velocity (px/ms), used to project where a flick would land.
+    const dt = e.timeStamp - d.lastT
+    if (dt > 0) {
+      d.vx = 0.6 * ((e.clientX - d.lastX) / dt) + 0.4 * d.vx
+      d.vy = 0.6 * ((e.clientY - d.lastY) / dt) + 0.4 * d.vy
+      d.lastX = e.clientX
+      d.lastY = e.clientY
+      d.lastT = e.timeStamp
+    }
+    setDragPos(clampFloat(d.originX + dx, d.originY + dy))
+  }
+  const endFloatDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = dragRef.current
+    dragRef.current = null
+    if (e.currentTarget.hasPointerCapture(e.pointerId))
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    if (d?.moved) {
+      // The click that follows a drag must not toggle the panel.
+      suppressClickRef.current = true
+      const end = clampFloat(d.originX + (e.clientX - d.startX), d.originY + (e.clientY - d.startY))
+      // A pointer that stopped before release carries no flick.
+      const fresh = e.timeStamp - d.lastT < 80
+      const px = end.x + floatSize / 2 + (fresh ? d.vx * FLOAT_FLICK_MS : 0)
+      const py = end.y + floatSize / 2 + (fresh ? d.vy * FLOAT_FLICK_MS : 0)
+      commitCorner(nearestCorner(px, py))
+      setDragPos(null)
+    }
+  }
+  const onFloatKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (!e.shiftKey) return
+    // Shift + arrows moves the button to the neighbouring corner for keyboard users.
+    const col = restCorner === 'tl' || restCorner === 'bl' ? 'l' : 'r'
+    const row = restCorner === 'tl' || restCorner === 'tr' ? 't' : 'b'
+    let next: FloatCorner
+    if (e.key === 'ArrowLeft') next = `${row}l` as FloatCorner
+    else if (e.key === 'ArrowRight') next = `${row}r` as FloatCorner
+    else if (e.key === 'ArrowUp') next = `t${col}` as FloatCorner
+    else if (e.key === 'ArrowDown') next = `b${col}` as FloatCorner
+    else return
+    e.preventDefault()
+    commitCorner(next)
+  }
+
+  const floatingHeader = (
+    <div
+      ref={floatRef}
+      style={{
+        width: floatSize,
+        height: floatSize,
+        transform: `translate3d(${Math.round(floatPos.x)}px, ${Math.round(floatPos.y)}px, 0)`,
+        // Hidden until the viewport is measured, so it never flashes in the wrong corner.
+        visibility: viewport.w === 0 ? 'hidden' : 'visible',
+      }}
+      className={`fixed top-0 left-0 z-50 ${
+        // Glide into the corner after a drag; while dragging the button follows the pointer.
+        snapping && !dragPos
+          ? 'transition-transform duration-260 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
+          : ''
+      }`}
+    >
+      <div className="group/float relative size-full">
+        <button
+          type="button"
+          aria-label={floatOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={floatOpen}
+          aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight"
+          onPointerDown={onFloatPointerDown}
+          onPointerMove={onFloatPointerMove}
+          onPointerUp={endFloatDrag}
+          onPointerCancel={endFloatDrag}
+          onKeyDown={onFloatKeyDown}
+          onClick={() => {
+            if (suppressClickRef.current) {
+              suppressClickRef.current = false
+              return
+            }
+            playUiSound('click')
+            setFloatOpen((open) => !open)
+          }}
+          className={`relative flex size-full touch-none cursor-grab items-center justify-center rounded-full border border-border bg-background/90 shadow-lg backdrop-blur-md transition-transform select-none hover:scale-105 focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none active:cursor-grabbing motion-reduce:transition-none ${
+            floatOpen ? 'ring-2 ring-primary/40' : ''
+          } ${dragPos ? 'scale-105' : ''}`}
+        >
+          {brandLogo('h-7 w-7 2xl:h-8 2xl:w-8')}
+          {!floatOpen && unreadCount > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute right-0 top-0 h-3 w-3 rounded-full border-2 border-background bg-primary"
+            />
+          )}
+        </button>
+
+        {/* Site name on hover (hover-capable devices only, never while dragging). */}
+        {!floatOpen && !dragPos && (
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-border bg-background/90 px-3 py-1 text-xs font-semibold text-foreground opacity-0 shadow-md backdrop-blur-md transition-opacity duration-150 group-hover/float:opacity-100 group-has-focus-visible/float:opacity-100 motion-reduce:transition-none [@media(hover:none)]:hidden ${
+              labelOnLeft ? 'right-full mr-3' : 'left-full ml-3'
+            }`}
+          >
+            PomodoroFlow
+          </span>
+        )}
+
+        <div
+          inert={!floatOpen}
+          className={`absolute flex items-center gap-1 rounded-3xl border border-border bg-background/90 p-1.5 shadow-lg backdrop-blur-md transition duration-150 motion-reduce:transition-none ${panelClass} ${
+            floatOpen ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0'
+          }`}
+        >
+          {iconButtons(
+            'size-10 cursor-pointer rounded-full text-muted-foreground hover:text-foreground',
+            'h-4.5 w-4.5',
+            'right-1 top-1',
+          )}
+          {accountButton('h-8 w-8 text-xs')}
+        </div>
+      </div>
+    </div>
+  )
+
+  return (
+    <>
+      {floating ? (
+        floatingHeader
+      ) : (
+        <>
+          {/* sm and up: bar (top or bottom) or side rail, as chosen in the settings. */}
+          {position === 'left' || position === 'right' ? sideRail : barHeader}
+        </>
+      )}
 
       {/* ═══ Bottom bar: below sm ════════════════════════════════════════════ */}
       {/* Tap outside the bar to collapse it. */}
-      {mobileOpen && (
+      {!floating && mobileOpen && (
         <div
           aria-hidden="true"
           onClick={() => setMobileOpen(false)}
@@ -413,111 +801,114 @@ export function Header() {
         />
       )}
 
-      <nav
-        aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden"
-      >
-        {/* Expanding area: animates its height between 0 and its content. */}
-        <div
-          id={MOBILE_ACTIONS_ID}
-          inert={!mobileOpen}
-          className={`grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none ${
-            mobileOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-          }`}
+      {!floating && (
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden"
         >
-          <div className="min-h-0 overflow-hidden">
-            <div className="grid grid-cols-4 gap-1 border-b border-border px-2 pb-2 pt-3">
-              {mobileActions.map(
-                ({ key, label, ariaLabel, tip, hotkey, Icon, onSelect, keepOpen, badge }) => (
-                  <Tooltip key={key}>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label={ariaLabel}
-                        onClick={() => {
-                          if (!keepOpen) setMobileOpen(false)
-                          onSelect()
-                        }}
-                        className="flex w-full min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
-                      >
-                        <span className="relative">
-                          <Icon className="h-5 w-5" aria-hidden="true" />
-                          <UnreadBadge count={badge ?? 0} className="-right-2 -top-1.5" />
-                        </span>
-                        {/* Font size follows the screen width (10px to 12px); long names end with "…". */}
-                        <span
-                          aria-hidden="true"
-                          className="w-full truncate text-center text-[clamp(0.625rem,2.8vw,0.75rem)] leading-tight"
+          {/* Expanding area: animates its height between 0 and its content. */}
+          <div
+            id={MOBILE_ACTIONS_ID}
+            inert={!mobileOpen}
+            className={`grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none ${
+              mobileOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+            }`}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <div className="grid grid-cols-4 gap-1 border-b border-border px-2 pb-2 pt-3">
+                {mobileActions.map(
+                  ({ key, label, ariaLabel, tip, hotkey, Icon, onSelect, keepOpen, badge }) => (
+                    <Tooltip key={key}>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={ariaLabel}
+                          onClick={() => {
+                            if (!keepOpen) setMobileOpen(false)
+                            onSelect()
+                          }}
+                          className="flex w-full min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
                         >
-                          {label}
-                        </span>
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      {tip} <TooltipHotkey>{hotkey}</TooltipHotkey>
-                    </TooltipContent>
-                  </Tooltip>
-                ),
-              )}
+                          <span className="relative">
+                            <Icon className="h-5 w-5" aria-hidden="true" />
+                            <UnreadBadge count={badge ?? 0} className="-right-2 -top-1.5" />
+                          </span>
+                          {/* Font size follows the screen width (10px to 12px); long names end with "…". */}
+                          <span
+                            aria-hidden="true"
+                            className="w-full truncate text-center text-[clamp(0.625rem,2.8vw,0.75rem)] leading-tight"
+                          >
+                            {label}
+                          </span>
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {tip}
+                        {hotkey && <TooltipHotkey>{hotkey}</TooltipHotkey>}
+                      </TooltipContent>
+                    </Tooltip>
+                  ),
+                )}
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Always visible row */}
-        <div className="flex h-14 items-center justify-between gap-2 px-3">
-          <div className="flex min-w-0 items-center">
-            {brandLogo('h-8 w-8')}
-            <span className="sr-only">PomodoroFlow</span>
+          {/* Always visible row */}
+          <div className="flex h-14 items-center justify-between gap-2 px-3">
+            <div className="flex min-w-0 items-center">
+              {brandLogo('h-8 w-8')}
+              <span className="sr-only">PomodoroFlow</span>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <AccountButton
+                signedIn={!!user}
+                avatarUrl={avatarUrl}
+                initials={initials}
+                status={status}
+                pending={pending}
+                onClick={() => {
+                  setMobileOpen(false)
+                  openAccount()
+                }}
+                className="h-8 w-8 text-[0.7rem]"
+              />
+
+              {/* Same 32px footprint as the logo and the avatar, so the three look balanced. */}
+              {/* "Esc" is shown only while the menu is open, because that is when it works. */}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+                    aria-expanded={mobileOpen}
+                    aria-controls={MOBILE_ACTIONS_ID}
+                    onClick={toggleMobileMenu}
+                    className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-secondary/60 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
+                  >
+                    {mobileOpen ? (
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {/* Hint that something is waiting inside the collapsed menu. */}
+                    {!mobileOpen && unreadCount > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-background bg-primary"
+                      />
+                    )}
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {mobileOpen ? 'Close menu' : 'Open menu'}
+                  {mobileOpen && <TooltipHotkey>Esc</TooltipHotkey>}
+                </TooltipContent>
+              </Tooltip>
+            </div>
           </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <AccountButton
-              signedIn={!!user}
-              avatarUrl={avatarUrl}
-              initials={initials}
-              status={status}
-              pending={pending}
-              onClick={() => {
-                setMobileOpen(false)
-                openAccount()
-              }}
-              className="h-8 w-8 text-[0.7rem]"
-            />
-
-            {/* Same 32px footprint as the logo and the avatar, so the three look balanced. */}
-            {/* "Esc" is shown only while the menu is open, because that is when it works. */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-                  aria-expanded={mobileOpen}
-                  aria-controls={MOBILE_ACTIONS_ID}
-                  onClick={toggleMobileMenu}
-                  className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-secondary/60 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
-                >
-                  {mobileOpen ? (
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  {/* Hint that something is waiting inside the collapsed menu. */}
-                  {!mobileOpen && unreadCount > 0 && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-background bg-primary"
-                    />
-                  )}
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>
-                {mobileOpen ? 'Close menu' : 'Open menu'}
-                {mobileOpen && <TooltipHotkey>Esc</TooltipHotkey>}
-              </TooltipContent>
-            </Tooltip>
-          </div>
-        </div>
-      </nav>
+        </nav>
+      )}
     </>
   )
 }

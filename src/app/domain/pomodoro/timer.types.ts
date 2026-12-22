@@ -3,6 +3,10 @@ import { DEFAULT_SHORTCUTS } from '../shortcuts/shortcuts'
 
 export type TimerMode = 'pomodoro' | 'shortBreak' | 'longBreak'
 
+export type HeaderPosition = 'top' | 'left' | 'right' | 'bottom'
+
+export const HEADER_POSITIONS: readonly HeaderPosition[] = ['top', 'left', 'right', 'bottom']
+
 export interface Settings {
   pomodoroDuration: number
   shortBreakDuration: number
@@ -14,6 +18,10 @@ export interface Settings {
   uiSoundsEnabled: boolean
   hoverSoundsEnabled: boolean
   tooltipsEnabled: boolean
+  /** Where the docked header sits on medium and large screens. Small screens use the bottom bar. */
+  headerPosition: HeaderPosition
+  /** Replaces the docked header with a floating round button on every screen size. */
+  headerFloating: boolean
   requireTaskForSession: boolean
   theme: 'dark' | 'light' | 'system'
   dailyGoal: number
@@ -43,6 +51,8 @@ export const DEFAULT_SETTINGS: Settings = {
   uiSoundsEnabled: true,
   hoverSoundsEnabled: false,
   tooltipsEnabled: true,
+  headerPosition: 'top',
+  headerFloating: false,
   requireTaskForSession: true,
   theme: 'dark',
   dailyGoal: 8,

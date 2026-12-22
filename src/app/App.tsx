@@ -16,7 +16,7 @@ import { FocusQueue } from './components/focus/FocusQueue'
 import { TodaySummary } from './components/TodaySummary'
 import { StatsPanel } from './components/StatsPanel'
 import { Skeleton } from './components/ui/skeleton'
-import { Header } from './components/Header'
+import { Header, headerLayoutClass } from './components/Header'
 import { TimerController } from './components/timer/TimerController'
 import { PomodoroTimer } from './components/timer/PomodoroTimer'
 import { NoTaskWarningModal } from './components/tasks/NoTaskWarningModal'
@@ -239,8 +239,13 @@ function Dashboard() {
     }
   }, [])
 
+  const headerPosition = useStore((s) => s.settings.headerPosition ?? 'top')
+  const headerFloating = useStore((s) => s.settings.headerFloating === true)
+
   return (
-    <div className="isolate min-h-screen bg-background text-foreground">
+    <div
+      className={`isolate min-h-screen bg-background text-foreground ${headerLayoutClass(headerPosition, headerFloating)}`}
+    >
       {/* ambient particle background */}
       <ParticlesBackground />
       {/* Header */}

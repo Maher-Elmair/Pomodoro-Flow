@@ -54,7 +54,9 @@ import {
   Database,
   Download,
   Upload,
+  Layers,
   MessageSquare,
+  PanelTop,
   Settings as SettingsIcon,
   MousePointerClick,
   X,
@@ -65,6 +67,7 @@ import { playUiSound } from '../lib/sounds'
 import { downloadBackup, readBackupFile, applyBackup } from '../services/backup.service'
 import { summarize } from '../domain/backup/backup.rules'
 import type { BackupFile } from '../domain/backup/backup.schema'
+import { HEADER_POSITIONS, type HeaderPosition } from '../domain/pomodoro/timer.types'
 
 type Settings = ReturnType<typeof useStore.getState>['settings']
 type IconType = ComponentType<{ className?: string }>
@@ -154,6 +157,7 @@ type SwitchKey =
   | 'uiSoundsEnabled'
   | 'hoverSoundsEnabled'
   | 'tooltipsEnabled'
+  | 'headerFloating'
   | 'allowMultipleAmbientSounds'
 
 interface SwitchDef {
@@ -235,7 +239,24 @@ const SOUND_SWITCHES: SwitchDef[] = [
   },
 ]
 
-const ALL_SWITCHES = [...AUTOMATION_SWITCHES, ...SOUND_SWITCHES]
+const LAYOUT_SWITCHES: SwitchDef[] = [
+  {
+    key: 'headerFloating',
+    icon: Layers,
+    label: 'Floating header',
+    description: () =>
+      'Replace the header with a round button; hover shows the name, click shows the actions',
+  },
+]
+
+const HEADER_POSITION_LABELS: Record<HeaderPosition, string> = {
+  top: 'Top',
+  left: 'Left',
+  right: 'Right',
+  bottom: 'Bottom',
+}
+
+const ALL_SWITCHES = [...AUTOMATION_SWITCHES, ...SOUND_SWITCHES, ...LAYOUT_SWITCHES]
 
 // What the shared tooltip shows. Built from the current state on every render,
 // so live values (like a slider while dragging) update while the tooltip is open.
@@ -491,6 +512,8 @@ export function SettingsDrawer() {
       uiSoundsEnabled: true,
       hoverSoundsEnabled: false,
       tooltipsEnabled: true,
+      headerPosition: 'top',
+      headerFloating: false,
       requireTaskForSession: true,
       theme: 'dark',
       dailyGoal: 8,
@@ -705,6 +728,15 @@ export function SettingsDrawer() {
           title: 'Language',
           badge: { label: 'English', on: true },
           description: 'Only English is available for now. More languages are coming soon.',
+        }
+      case 'headerPosition':
+        return {
+          icon: PanelTop,
+          title: 'Header position',
+          badge: { label: HEADER_POSITION_LABELS[settings.headerPosition ?? 'top'], on: true },
+          description:
+            'Dock the header to the top, left, right or bottom of the screen. Small screens always use the bottom bar.',
+          hint: 'Click to choose',
         }
       case 'export':
         return {
@@ -988,6 +1020,46 @@ export function SettingsDrawer() {
                       </SelectItem>
                     </SelectContent>
                   </Select>
+                </div>
+
+                {/* Header position: only medium and large screens can place it, so the row
+                    is hidden below sm (the bottom bar is fixed there). */}
+                <div
+                  data-tip="headerPosition"
+                  className="hidden cursor-default flex-wrap items-center gap-x-2.5 gap-y-2 rounded-lg border border-border bg-secondary/40 px-3 py-3 sm:flex @[20rem]:px-3.5"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <PanelTop className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    <span
+                      className="min-w-0 flex-1 truncate text-foreground"
+                      style={{ fontSize: '0.8125rem', fontWeight: 500 }}
+                    >
+                      Header position
+                    </span>
+                  </div>
+                  <Select
+                    value={settings.headerPosition}
+                    onValueChange={(v) => updateSettings({ headerPosition: v as HeaderPosition })}
+                  >
+                    <SelectTrigger
+                      aria-label="Header position"
+                      className="h-8 w-full cursor-pointer @[20rem]:w-38"
+                      style={{ fontSize: '0.75rem' }}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {HEADER_POSITIONS.map((pos) => (
+                        <SelectItem key={pos} value={pos} style={{ fontSize: '0.8125rem' }}>
+                          {HEADER_POSITION_LABELS[pos]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+                  {LAYOUT_SWITCHES.map(renderSwitch)}
                 </div>
               </div>
             </div>

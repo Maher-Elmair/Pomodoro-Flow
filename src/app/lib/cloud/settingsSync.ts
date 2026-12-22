@@ -7,7 +7,11 @@
 import { supabase } from '@/integrations/supabase/client'
 import type { Json } from '@/integrations/supabase/types'
 import type { Settings } from '@/app/domain/pomodoro/timer.types'
-import { DEFAULT_SETTINGS } from '@/app/domain/pomodoro/timer.types'
+import {
+  DEFAULT_SETTINGS,
+  HEADER_POSITIONS,
+  type HeaderPosition,
+} from '@/app/domain/pomodoro/timer.types'
 import type { SyncOp } from './syncQueue'
 import { resolveShortcuts } from '@/app/domain/shortcuts/shortcuts'
 import { dbUserSettingsRowSchema, parseRow, settingsExtraSchema } from './schemas'
@@ -128,6 +132,8 @@ async function pushSettingsOpImpl(userId: string, p: SettingsPayload): Promise<v
     uiSoundsEnabled: s.uiSoundsEnabled,
     hoverSoundsEnabled: s.hoverSoundsEnabled,
     tooltipsEnabled: s.tooltipsEnabled,
+    headerPosition: s.headerPosition,
+    headerFloating: s.headerFloating,
     requireTaskForSession: s.requireTaskForSession,
     idleDetectionEnabled: s.idleDetectionEnabled,
     idleTimeoutMinutes: s.idleTimeoutMinutes,
@@ -209,6 +215,10 @@ export async function pullSettings(userId: string): Promise<PulledSettings | nul
     hoverSoundsEnabled:
       (extra.hoverSoundsEnabled as boolean) ?? DEFAULT_SETTINGS.hoverSoundsEnabled,
     tooltipsEnabled: (extra.tooltipsEnabled as boolean) ?? DEFAULT_SETTINGS.tooltipsEnabled,
+    headerPosition: HEADER_POSITIONS.includes(extra.headerPosition as HeaderPosition)
+      ? (extra.headerPosition as HeaderPosition)
+      : DEFAULT_SETTINGS.headerPosition,
+    headerFloating: (extra.headerFloating as boolean) ?? DEFAULT_SETTINGS.headerFloating,
     requireTaskForSession:
       (extra.requireTaskForSession as boolean) ?? DEFAULT_SETTINGS.requireTaskForSession,
     idleDetectionEnabled:

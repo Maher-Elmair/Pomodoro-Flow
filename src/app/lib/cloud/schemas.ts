@@ -85,6 +85,8 @@ export const settingsExtraSchema = z
     uiSoundsEnabled: z.boolean().optional(),
     hoverSoundsEnabled: z.boolean().optional(),
     tooltipsEnabled: z.boolean().optional(),
+    headerPosition: z.string().optional(),
+    headerFloating: z.boolean().optional(),
     requireTaskForSession: z.boolean().optional(),
     idleDetectionEnabled: z.boolean().optional(),
     idleTimeoutMinutes: z.number().optional(),
