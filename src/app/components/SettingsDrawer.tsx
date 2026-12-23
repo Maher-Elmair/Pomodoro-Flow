@@ -38,6 +38,7 @@ import {
   AlertDialogTitle,
 } from './ui/alert-dialog'
 import { useStore } from '../stores/useStore'
+import { useOnboardingStore } from '../stores/onboardingStore'
 import { DEFAULT_SHORTCUTS } from '../domain/shortcuts/shortcuts'
 import {
   Timer,
@@ -59,6 +60,7 @@ import {
   PanelTop,
   Settings as SettingsIcon,
   MousePointerClick,
+  Compass,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -738,6 +740,13 @@ export function SettingsDrawer() {
             'Dock the header to the top, left, right or bottom of the screen. Small screens always use the bottom bar.',
           hint: 'Click to choose',
         }
+      case 'replayTour':
+        return {
+          icon: Compass,
+          title: 'Welcome tour',
+          description: 'A short walkthrough of the timer, tasks and stats. Nothing is changed.',
+          hint: 'Click to start',
+        }
       case 'export':
         return {
           icon: Download,
@@ -1117,6 +1126,36 @@ export function SettingsDrawer() {
                   void onPickFile(e.target.files?.[0])
                 }}
               />
+            </div>
+          </Section>
+
+          <Separator className="my-4 opacity-50" />
+
+          {/* ── Help ───────────────────────────────────── */}
+          <Section>
+            <SectionLabel icon={Compass} title="Help" />
+            <div className="flex min-w-0 cursor-default flex-wrap items-center gap-x-2.5 gap-y-2 rounded-xl border border-border p-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-foreground" style={{ fontSize: '0.8125rem', fontWeight: 500 }}>
+                  Welcome tour
+                </p>
+                <p className="text-muted-foreground" style={{ fontSize: '0.75rem' }}>
+                  A one-minute walkthrough of the app.
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                data-tip="replayTour"
+                className="w-full cursor-pointer @[20rem]:w-auto"
+                onClick={() => {
+                  setSettingsOpen(false)
+                  // Let the drawer finish closing, so the tour never opens behind it.
+                  setTimeout(() => useOnboardingStore.getState().start(true), 350)
+                }}
+              >
+                Replay tour
+              </Button>
             </div>
           </Section>
 

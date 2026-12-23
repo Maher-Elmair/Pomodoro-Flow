@@ -11,6 +11,7 @@ import { useAuthSession } from '../hooks/useAuthSession'
 import { useSyncStatus } from '../hooks/useSyncStatus'
 import { syncDotClass } from './account/syncDot'
 import type { HeaderPosition } from '../domain/pomodoro/timer.types'
+import { ONBOARDING_HEADER_FLOAT_EVENT } from '../domain/onboarding/onboarding.rules'
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Constants
@@ -274,6 +275,8 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [floatOpen, setFloatOpen] = useState(false)
   const floatRef = useRef<HTMLDivElement>(null)
+  // While the first-run tour points at the open menu, a press elsewhere must not close it.
+  const floatPinnedRef = useRef(false)
   const viewportKey = useSyncExternalStore(subscribeViewport, getViewportKey, () => '0x0')
   const viewport = { w: Number(viewportKey.split('x')[0]), h: Number(viewportKey.split('x')[1]) }
   const [floatCorner, setFloatCorner] = useState<FloatCorner | null>(null)
@@ -306,13 +309,25 @@ export function Header() {
     return () => cancelAnimationFrame(id)
   }, [floating, position])
 
+  // The first-run tour asks for the floating menu to be held open while it explains the controls.
+  useEffect(() => {
+    const onTour = (e: Event) => {
+      const open = (e as CustomEvent<boolean>).detail === true
+      floatPinnedRef.current = open
+      setFloatOpen(open)
+    }
+    window.addEventListener(ONBOARDING_HEADER_FLOAT_EVENT, onTour)
+    return () => window.removeEventListener(ONBOARDING_HEADER_FLOAT_EVENT, onTour)
+  }, [])
+
   // Floating menu: Escape or a press outside collapses it.
   useEffect(() => {
     if (!floatOpen) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setFloatOpen(false)
+      if (e.key === 'Escape' && !floatPinnedRef.current) setFloatOpen(false)
     }
     const onDown = (e: PointerEvent) => {
+      if (floatPinnedRef.current) return
       if (floatRef.current && e.target instanceof Node && !floatRef.current.contains(e.target)) {
         setFloatOpen(false)
       }
@@ -562,7 +577,7 @@ export function Header() {
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div data-tour="header-actions" className="flex shrink-0 items-center gap-1">
             {iconButtons(ICON_BUTTON_CLASS, ICON_CLASS, 'right-1 top-1 2xl:right-1.5 2xl:top-1.5')}
             {accountButton('h-7 w-7 text-[0.65rem] 2xl:h-8 2xl:w-8 2xl:text-xs', 'ml-1')}
           </div>
@@ -575,14 +590,17 @@ export function Header() {
   const sideRail = (
     <aside
       aria-label="Main"
+      data-tour="header-actions"
       className={`fixed inset-y-0 z-40 hidden w-16 flex-col items-center gap-1 border-border bg-background/80 py-3 backdrop-blur-md sm:flex 2xl:w-18 ${
         position === 'left' ? 'left-0 border-r' : 'right-0 border-l'
       }`}
     >
       <div className="mb-2">{brandLogo('h-8 w-8 2xl:h-9 2xl:w-9')}</div>
       <span className="sr-only">PomodoroFlow</span>
-      {iconButtons(ICON_BUTTON_CLASS, ICON_CLASS, 'right-1 top-1 2xl:right-1.5 2xl:top-1.5')}
-      <div className="mt-auto">{accountButton('h-8 w-8 text-xs 2xl:h-9 2xl:w-9')}</div>
+      <div className="mt-auto flex flex-col items-center gap-1">
+        {iconButtons(ICON_BUTTON_CLASS, ICON_CLASS, 'right-1 top-1 2xl:right-1.5 2xl:top-1.5')}
+        {accountButton('h-8 w-8 text-xs 2xl:h-9 2xl:w-9', 'mt-1')}
+      </div>
     </aside>
   )
 
@@ -765,6 +783,7 @@ export function Header() {
 
         <div
           inert={!floatOpen}
+          data-tour="header-actions"
           className={`absolute flex items-center gap-1 rounded-3xl border border-border bg-background/90 p-1.5 shadow-lg backdrop-blur-md transition duration-150 motion-reduce:transition-none ${panelClass} ${
             floatOpen ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0'
           }`}

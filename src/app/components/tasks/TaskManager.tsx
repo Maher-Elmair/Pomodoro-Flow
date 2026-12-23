@@ -102,6 +102,7 @@ function AddTaskButton({ onClick }: { onClick: () => void }) {
           whileTap={{ scale: 0.985 }}
           onHoverStart={() => playUiSound('hover')}
           onClick={onClick}
+          data-tour="add-task"
           aria-keyshortcuts="N"
           className="border-border text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary focus-visible:ring-ring/50 flex w-full cursor-pointer items-center gap-2 rounded-xl border border-dashed px-3 py-2.5 text-left outline-none transition-colors focus-visible:ring-2"
         >

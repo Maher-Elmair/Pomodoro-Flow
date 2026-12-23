@@ -29,6 +29,8 @@ import { SettingsDrawer } from './components/SettingsDrawer'
 import { CommandPalette } from './components/CommandPalette'
 import { NotificationCenter } from './components/NotificationCenter'
 import { AccountPanel } from './components/account/AccountPanel'
+import { Onboarding } from './components/onboarding/Onboarding'
+import { useOnboardingStore } from './stores/onboardingStore'
 import { MigrationDialog } from './components/account/MigrationDialog'
 import { useAuthSession } from './hooks/useAuthSession'
 import { isCloudSyncEnabled, startSync, stopSync } from './lib/cloud/sync'
@@ -70,14 +72,18 @@ function Card({
   children,
   className = '',
   id,
+  tour,
 }: {
   children?: ReactNode
   className?: string
   id?: string
+  /** Marks the card as a stop of the first-run tour. */
+  tour?: string
 }) {
   return (
     <motion.div
       id={id}
+      data-tour={tour}
       whileHover={{ y: -2, boxShadow: '0 10px 30px -12px rgba(0,0,0,0.35)' }}
       transition={{ type: 'spring', stiffness: 320, damping: 26 }}
       className={`rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/25 ${className}`}
@@ -198,6 +204,12 @@ function Dashboard() {
         case 'commandPalette':
           st.setCommandPaletteOpen(true)
           return
+        case 'notifications':
+          st.setNotificationCenterOpen(true)
+          return
+        case 'account':
+          st.setAccountPanelOpen(true)
+          return
         case 'toggleTheme': {
           const next = st.settings.theme === 'dark' ? 'light' : 'dark'
           updateSettings({ theme: next })
@@ -254,7 +266,7 @@ function Dashboard() {
       <main className="mx-auto max-w-7xl px-4 pb-16 pt-5 sm:px-6 lg:px-8 space-y-4">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:items-start">
           <div ref={leftColRef} className="flex flex-col gap-3">
-            <Card className="relative overflow-hidden">
+            <Card tour="timer" className="relative overflow-hidden">
               <div
                 className="pointer-events-none absolute inset-0"
                 style={{
@@ -272,7 +284,7 @@ function Dashboard() {
               </div>
             </Card>
 
-            <Card className="space-y-3">
+            <Card tour="focus" className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="relative flex h-2 w-2 shrink-0">
@@ -307,30 +319,34 @@ function Dashboard() {
             className="flex min-h-0 flex-col gap-4"
             style={leftColHeight ? { height: leftColHeight } : { maxHeight: '58rem' }}
           >
-            <Card id="tasks-section" className="flex min-h-0 flex-1 flex-col scroll-mt-24">
+            <Card
+              id="tasks-section"
+              tour="tasks"
+              className="flex min-h-0 flex-1 flex-col scroll-mt-24"
+            >
               {/* Task Manager */}
               <TaskManager />
             </Card>
-            <Card>
+            <Card tour="today">
               {/* Today's Summary */}
               <TodaySummary />
             </Card>
           </div>
         </div>
 
-        <Card>
+        <Card tour="stats">
           {/* Stats Panel */}
           <StatsPanel />
         </Card>
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <Card>
+          <Card tour="history">
             {/* Session History (lazy + Suspense) */}
             <Suspense fallback={<PanelFallback height={260} />}>
               <SessionHistory />
             </Suspense>
           </Card>
-          <Card>
+          <Card tour="analytics">
             {/* AnalyticsPanel (lazy + Suspense) */}
             <Suspense fallback={<PanelFallback height={260} />}>
               <AnalyticsPanel />
@@ -339,30 +355,30 @@ function Dashboard() {
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:items-stretch">
-          <Card className="flex h-full flex-col">
+          <Card tour="goals" className="flex h-full flex-col">
             {/* GoalsPanel (lazy + Suspense) */}
             <Suspense fallback={<PanelFallback />}>
               <GoalsPanel />
             </Suspense>
           </Card>
-          <Card className="flex h-full flex-col">
+          <Card tour="achievements" className="flex h-full flex-col">
             {/* AchievementsPanel (lazy + Suspense) */}
             <Suspense fallback={<PanelFallback />}>
               <AchievementsPanel />
             </Suspense>
           </Card>
-          <Card className="flex h-full flex-col md:col-span-2 lg:col-span-1">
+          <Card tour="sounds" className="flex h-full flex-col md:col-span-2 lg:col-span-1">
             {/* Background Sounds */}
             <BackgroundSounds />
           </Card>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Card>
+          <Card tour="motivation">
             {/* Motivation Widget */}
             <MotivationWidget />
           </Card>
-          <Card>
+          <Card tour="shortcuts">
             {/* Keyboard Shortcuts */}
             <KeyboardShortcuts />
           </Card>
@@ -387,6 +403,8 @@ function Dashboard() {
       <NotificationCenter />
       {/* Account Panel */}
       <AccountPanel />
+      {/* First-run tour */}
+      <Onboarding />
     </div>
   )
 }
@@ -431,7 +449,10 @@ function AppShell() {
 }
 
 export default function App() {
-  const tooltipsEnabled = useStore((s) => s.settings.tooltipsEnabled !== false)
+  const settingTooltips = useStore((s) => s.settings.tooltipsEnabled !== false)
+  // The tour has its own cursor card; the app's tooltips stay quiet while it runs.
+  const tourRunning = useOnboardingStore((s) => s.running)
+  const tooltipsEnabled = settingTooltips && !tourRunning
   return (
     <TooltipProvider enabled={tooltipsEnabled}>
       <AppShell />
